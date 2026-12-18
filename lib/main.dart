@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import 'data/app_preferences.dart';
 import 'data/bbdu_data.dart';
 import 'data/demo_student.dart';
 import 'screens/campus_map_screen.dart';
@@ -18,9 +19,6 @@ const _plum = Color(0xFF183D35);
 const _coral = Color(0xFFC4E66B);
 const _cream = Color(0xFFF7F5EF);
 const _paper = Color(0xFFFBFAF6);
-const _lilac = Color(0xFFE9EEE8);
-const _mint = Color(0xFFE6ECD9);
-const _peach = Color(0xFFFFF0D3);
 const _muted = Color(0xFF65756B);
 const _line = Color(0xFFD9DFD4);
 
@@ -49,14 +47,22 @@ class _BbduOneAppState extends State<BbduOneApp> {
   );
   String _noticeSourceLabel = 'Saved snapshot · pull to refresh';
   bool _isRefreshingNotices = false;
+  AppPreferences _prefs = const AppPreferences();
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
+    _tab = _prefs.defaultTab;
+    _pageController = PageController(initialPage: _tab);
     _readSaved();
     _readAttendance();
-    _refreshLatestNotices();
+    if (_prefs.autoRefreshNotices) {
+      _refreshLatestNotices();
+    }
+  }
+
+  void _updatePreferences(AppPreferences next) {
+    setState(() => _prefs = next);
   }
 
   @override
@@ -268,6 +274,7 @@ class _BbduOneAppState extends State<BbduOneApp> {
         pageBuilder: (_, animation, secondaryAnimation) => CampusMapScreen(
           onOpenPlace: _showEntry,
           initialPlaceId: initialPlaceId,
+          initialThreeDimensional: _prefs.map3dDefault,
         ),
         transitionsBuilder: (_, animation, secondaryAnimation, child) {
           final curved = CurvedAnimation(
@@ -313,39 +320,31 @@ class _BbduOneAppState extends State<BbduOneApp> {
   }
 
   void _openSettings() {
-    _navigatorKey.currentState?.push(
-      MaterialPageRoute<void>(
-        builder: (_) => SettingsScreen(
-          savedCount: _saved.length,
-          onClearSaved: _clearSavedItems,
-          onResetStudentTools: _resetStudentTools,
-        ),
-      ),
-    );
+    _selectTab(4);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = ThemeData(
+  ThemeData _buildTheme(Brightness brightness) {
+    final palette = AppPalette.from(brightness, _prefs.accent);
+    return ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: _cream,
-      colorScheme:
-          ColorScheme.fromSeed(
-            seedColor: _plum,
-            brightness: Brightness.light,
-          ).copyWith(
-            primary: _plum,
-            onPrimary: Colors.white,
-            secondary: const Color(0xFFE8A83B),
-            onSecondary: Colors.white,
-            surface: _paper,
-            onSurface: _ink,
-            outline: _line,
-          ),
+      brightness: brightness,
+      scaffoldBackgroundColor: palette.cream,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: palette.plum,
+        brightness: brightness,
+      ).copyWith(
+        primary: palette.plum,
+        onPrimary: Colors.white,
+        secondary: palette.accent,
+        onSecondary: palette.onAccent,
+        surface: palette.paper,
+        onSurface: palette.ink,
+        outline: palette.line,
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: _coral,
-          foregroundColor: _plum,
+          backgroundColor: palette.accent,
+          foregroundColor: palette.onAccent,
           minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
@@ -356,8 +355,8 @@ class _BbduOneAppState extends State<BbduOneApp> {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: _plum,
-          side: const BorderSide(color: _line),
+          foregroundColor: palette.ink,
+          side: BorderSide(color: palette.line),
           minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -367,18 +366,18 @@ class _BbduOneAppState extends State<BbduOneApp> {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: _plum,
+          foregroundColor: palette.ink,
           textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
         ),
       ),
-      textTheme: const TextTheme(
+      textTheme: TextTheme(
         headlineLarge: TextStyle(
           fontFamily: 'serif',
           fontSize: 30,
           height: 1.12,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.8,
-          color: _ink,
+          color: palette.ink,
         ),
         headlineMedium: TextStyle(
           fontFamily: 'serif',
@@ -386,30 +385,30 @@ class _BbduOneAppState extends State<BbduOneApp> {
           height: 1.16,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.6,
-          color: _ink,
+          color: palette.ink,
         ),
         titleLarge: TextStyle(
           fontFamily: 'serif',
           fontSize: 19,
           height: 1.2,
           fontWeight: FontWeight.w700,
-          color: _ink,
+          color: palette.ink,
         ),
         titleMedium: TextStyle(
           fontSize: 15,
           height: 1.25,
           fontWeight: FontWeight.w700,
-          color: _ink,
+          color: palette.ink,
         ),
-        bodyLarge: TextStyle(fontSize: 15, height: 1.45, color: _ink),
-        bodyMedium: TextStyle(fontSize: 13, height: 1.4, color: _muted),
-        labelLarge: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        bodyLarge: TextStyle(fontSize: 15, height: 1.45, color: palette.ink),
+        bodyMedium: TextStyle(fontSize: 13, height: 1.4, color: palette.muted),
+        labelLarge: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: _paper,
-        hintStyle: const TextStyle(color: _muted, fontSize: 14),
-        prefixIconColor: _muted,
+        fillColor: palette.paper,
+        hintStyle: TextStyle(color: palette.muted, fontSize: 14),
+        prefixIconColor: palette.muted,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 15,
@@ -420,11 +419,11 @@ class _BbduOneAppState extends State<BbduOneApp> {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: _line),
+          borderSide: BorderSide(color: palette.line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: _coral, width: 1.4),
+          borderSide: BorderSide(color: palette.accent, width: 1.6),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -432,63 +431,103 @@ class _BbduOneAppState extends State<BbduOneApp> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final themeMode = switch (_prefs.themePreference) {
+      AppThemePreference.light => ThemeMode.light,
+      AppThemePreference.dark => ThemeMode.dark,
+      AppThemePreference.system => ThemeMode.system,
+    };
 
     return MaterialApp(
       title: 'BBDU Campus Concept',
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
-      theme: theme,
-      home: Scaffold(
-        backgroundColor: _cream,
-        body: SafeArea(
-          bottom: false,
-          child: PageView(
-            controller: _pageController,
-            physics: const PageScrollPhysics(),
-            onPageChanged: (index) => setState(() => _tab = index),
-            children: [
-              HomeScreen(
-                onTab: _selectTab,
-                onSearch: _showSearch,
-                onSaved: _showSaved,
-                savedCount: _saved.length,
-                attendancePercent: attendancePercentage(_attendance),
-                onOpenStudentCenter: _openStudentCenter,
-                onRefresh: () =>
-                    _refreshLatestNotices(showFailureMessage: true),
-                latestNotices: _latestNotices,
-                noticeSourceLabel: _noticeSourceLabel,
-                onOpen: _showEntry,
-                onToggleSaved: _toggleSaved,
-                savedIds: _saved,
+      theme: _buildTheme(Brightness.light),
+      darkTheme: _buildTheme(Brightness.dark),
+      themeMode: themeMode,
+      home: Builder(
+        builder: (context) {
+          final palette = AppPalette.from(
+            Theme.of(context).brightness,
+            _prefs.accent,
+          );
+          return Scaffold(
+            backgroundColor: palette.cream,
+            extendBody: true,
+            body: SafeArea(
+              bottom: false,
+              child: PageView(
+                controller: _pageController,
+                physics: const PageScrollPhysics(),
+                onPageChanged: (index) => setState(() => _tab = index),
+                children: [
+                  HomeScreen(
+                    onTab: _selectTab,
+                    onSearch: _showSearch,
+                    onSaved: _showSaved,
+                    onOpenSettings: _openSettings,
+                    savedCount: _saved.length,
+                    attendancePercent: attendancePercentage(_attendance),
+                    onOpenStudentCenter: _openStudentCenter,
+                    onRefresh: () =>
+                        _refreshLatestNotices(showFailureMessage: true),
+                    latestNotices: _latestNotices,
+                    noticeSourceLabel: _noticeSourceLabel,
+                    onOpen: _showEntry,
+                    onToggleSaved: _toggleSaved,
+                    savedIds: _saved,
+                    palette: palette,
+                    prefs: _prefs,
+                  ),
+                  ExploreScreen(
+                    onOpen: _showEntry,
+                    onToggleSaved: _toggleSaved,
+                    savedIds: _saved,
+                    palette: palette,
+                    prefs: _prefs,
+                  ),
+                  CampusScreen(
+                    onOpen: _showEntry,
+                    onToggleSaved: _toggleSaved,
+                    savedIds: _saved,
+                    onOpenMap: _openCampusMap,
+                    onDirections: () => _openCampusMap('place-library'),
+                    palette: palette,
+                    prefs: _prefs,
+                  ),
+                  HubScreen(
+                    onOpen: _showEntry,
+                    onToggleSaved: _toggleSaved,
+                    savedIds: _saved,
+                    onOpenStudentCenter: _openStudentCenter,
+                    attendancePercent: attendancePercentage(_attendance),
+                    onOpenSettings: _openSettings,
+                    palette: palette,
+                    prefs: _prefs,
+                  ),
+                  SettingsScreen(
+                    embedded: true,
+                    preferences: _prefs,
+                    onPreferencesChanged: _updatePreferences,
+                    savedCount: _saved.length,
+                    onOpenSaved: _showSaved,
+                    onOpenStudentCenter: () => _openStudentCenter(0),
+                    onClearSaved: _clearSavedItems,
+                    onResetStudentTools: _resetStudentTools,
+                  ),
+                ],
               ),
-              ExploreScreen(
-                onOpen: _showEntry,
-                onToggleSaved: _toggleSaved,
-                savedIds: _saved,
-              ),
-              CampusScreen(
-                onOpen: _showEntry,
-                onToggleSaved: _toggleSaved,
-                savedIds: _saved,
-                onOpenMap: _openCampusMap,
-                onDirections: () => _openCampusMap('place-library'),
-              ),
-              HubScreen(
-                onOpen: _showEntry,
-                onToggleSaved: _toggleSaved,
-                savedIds: _saved,
-                onOpenStudentCenter: _openStudentCenter,
-                attendancePercent: attendancePercentage(_attendance),
-                onOpenSettings: _openSettings,
-              ),
-            ],
-          ),
-        ),
-        bottomNavigationBar: _BottomNavigationBar(
-          selectedIndex: _tab,
-          onSelected: _selectTab,
-        ),
+            ),
+            bottomNavigationBar: _BottomNavigationBar(
+              selectedIndex: _tab,
+              onSelected: _selectTab,
+              palette: palette,
+            ),
+          );
+        },
       ),
     );
   }
@@ -498,95 +537,129 @@ class _BottomNavigationBar extends StatelessWidget {
   const _BottomNavigationBar({
     required this.selectedIndex,
     required this.onSelected,
+    required this.palette,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final AppPalette palette;
 
   static const _destinations = <({String label, String asset})>[
     (label: 'Home', asset: 'assets/icons/nav-home.svg'),
     (label: 'Academics', asset: 'assets/icons/nav-explore.svg'),
     (label: 'Campus', asset: 'assets/icons/nav-campus.svg'),
     (label: 'Student', asset: 'assets/icons/nav-student.svg'),
+    (label: 'Settings', asset: 'assets/icons/nav-settings.svg'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-      child: Container(
-        height: 68,
-        decoration: BoxDecoration(color: _plum),
-        child: Row(
-          children: List.generate(_destinations.length, (index) {
-            final item = _destinations[index];
-            final selected = selectedIndex == index;
-            return Expanded(
-              child: Semantics(
-                button: true,
-                selected: selected,
-                label: '${item.label} tab',
-                child: Tooltip(
-                  message: item.label,
-                  child: InkWell(
-                    onTap: () => onSelected(index),
-                    borderRadius: BorderRadius.circular(16),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 230),
-                      curve: Curves.easeOutCubic,
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(color: Colors.transparent),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            width: 30,
-                            height: 3,
-                            margin: const EdgeInsets.only(bottom: 5),
-                            decoration: BoxDecoration(
-                              color: selected ? _coral : Colors.transparent,
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                          ),
-                          SvgPicture.asset(
-                            item.asset,
-                            width: 21,
-                            height: 21,
-                            colorFilter: ColorFilter.mode(
-                              selected ? _coral : Colors.white70,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 180),
-                            style: TextStyle(
-                              color: selected ? _coral : Colors.white70,
-                              fontSize: 10,
-                              fontWeight: selected
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                            ),
-                            child: Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        child: Container(
+          height: 68,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: palette.plum,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.14),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: palette.isDark ? 0.45 : 0.2,
+                ),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final itemWidth = constraints.maxWidth / _destinations.length;
+              return Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    left: selectedIndex * itemWidth,
+                    top: 0,
+                    bottom: 0,
+                    width: itemWidth,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: palette.accent,
+                        borderRadius: BorderRadius.circular(23),
                       ),
                     ),
                   ),
-                ),
-              ),
-            );
-          }),
+                  Row(
+                    children: List.generate(_destinations.length, (index) {
+                      final item = _destinations[index];
+                      final selected = selectedIndex == index;
+                      final contentColor = selected
+                          ? palette.onAccent
+                          : Colors.white.withValues(alpha: 0.75);
+                      return Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: selected,
+                          label: '${item.label} tab',
+                          child: Tooltip(
+                            message: item.label,
+                            child: InkWell(
+                              onTap: () => onSelected(index),
+                              borderRadius: BorderRadius.circular(23),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AnimatedScale(
+                                    scale: selected ? 1.08 : 0.96,
+                                    duration: const Duration(milliseconds: 240),
+                                    curve: Curves.easeOutCubic,
+                                    child: SvgPicture.asset(
+                                      item.asset,
+                                      width: 20,
+                                      height: 20,
+                                      colorFilter: ColorFilter.mode(
+                                        contentColor,
+                                        BlendMode.srcIn,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  AnimatedDefaultTextStyle(
+                                    duration: const Duration(milliseconds: 200),
+                                    style: TextStyle(
+                                      color: contentColor,
+                                      fontSize: 9.5,
+                                      fontWeight: selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      letterSpacing: selected ? 0.1 : 0,
+                                    ),
+                                    child: Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -599,6 +672,7 @@ class HomeScreen extends StatelessWidget {
     required this.onTab,
     required this.onSearch,
     required this.onSaved,
+    required this.onOpenSettings,
     required this.savedCount,
     required this.attendancePercent,
     required this.onOpenStudentCenter,
@@ -608,11 +682,14 @@ class HomeScreen extends StatelessWidget {
     required this.onOpen,
     required this.onToggleSaved,
     required this.savedIds,
+    required this.palette,
+    required this.prefs,
   });
 
   final ValueChanged<int> onTab;
   final VoidCallback onSearch;
   final VoidCallback onSaved;
+  final VoidCallback onOpenSettings;
   final int savedCount;
   final int attendancePercent;
   final ValueChanged<int> onOpenStudentCenter;
@@ -622,6 +699,8 @@ class HomeScreen extends StatelessWidget {
   final ValueChanged<AppEntry> onOpen;
   final ValueChanged<AppEntry> onToggleSaved;
   final Set<String> savedIds;
+  final AppPalette palette;
+  final AppPreferences prefs;
 
   @override
   Widget build(BuildContext context) {
@@ -633,16 +712,17 @@ class HomeScreen extends StatelessWidget {
       < 17 => 'Good afternoon',
       _ => 'Good evening',
     };
+    final gap = prefs.compactCards ? 14.0 : 20.0;
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: _plum,
+      color: palette.plum,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: EdgeInsets.fromLTRB(20, 10, 20, prefs.compactCards ? 96 : 104),
         children: [
           Row(
             children: [
-              const Text(
+              Text(
                 'BBDU',
                 style: TextStyle(
                   fontFamily: 'serif',
@@ -650,46 +730,59 @@ class HomeScreen extends StatelessWidget {
                   height: 1,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -1,
-                  color: _plum,
+                  color: palette.ink,
                 ),
               ),
               const SizedBox(width: 12),
-              Container(width: 1, height: 28, color: _line),
+              Container(width: 1, height: 26, color: palette.line),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 'CAMPUS CONCEPT',
                 style: TextStyle(
-                  color: _ink,
+                  color: palette.muted,
                   fontSize: 9,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                   letterSpacing: 1.15,
                 ),
               ),
               const Spacer(),
-              IconButton(
+              _TopIconAction(
                 tooltip: 'Search the concept',
                 onPressed: onSearch,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.search_rounded, color: _ink, size: 22),
+                palette: palette,
+                icon: Icon(Icons.search_rounded, color: palette.ink, size: 20),
               ),
-              IconButton(
+              const SizedBox(width: 6),
+              _TopIconAction(
                 tooltip: 'Saved items',
                 onPressed: onSaved,
-                visualDensity: VisualDensity.compact,
+                palette: palette,
                 icon: Badge(
                   isLabelVisible: savedCount > 0,
                   label: Text('$savedCount'),
-                  backgroundColor: const Color(0xFFE8A83B),
-                  child: const Icon(
+                  backgroundColor: palette.accent,
+                  textColor: palette.onAccent,
+                  child: Icon(
                     Icons.bookmark_border_rounded,
-                    color: _ink,
-                    size: 21,
+                    color: palette.ink,
+                    size: 20,
                   ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              _TopIconAction(
+                tooltip: 'Settings',
+                onPressed: onOpenSettings,
+                palette: palette,
+                icon: Icon(
+                  Icons.settings_outlined,
+                  color: palette.ink,
+                  size: 20,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: gap),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -697,10 +790,10 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'YOUR STUDENT DAY',
                       style: TextStyle(
-                        color: _muted,
+                        color: palette.muted,
                         fontSize: 9,
                         letterSpacing: 1.35,
                         fontWeight: FontWeight.w800,
@@ -709,8 +802,8 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       '$greeting, ${demoStudent.name.split(' ').first}.',
-                      style: const TextStyle(
-                        color: _plum,
+                      style: TextStyle(
+                        color: palette.ink,
                         fontFamily: 'serif',
                         fontSize: 27,
                         height: 1.08,
@@ -719,10 +812,12 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${demoStudent.program} · ${demoStudent.semester} · SAMPLE DATA',
+                      prefs.showSampleBadges
+                          ? '${demoStudent.program} · ${demoStudent.semester} · SAMPLE DATA'
+                          : '${demoStudent.program} · ${demoStudent.semester}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted, fontSize: 10),
+                      style: TextStyle(color: palette.muted, fontSize: 10),
                     ),
                   ],
                 ),
@@ -739,7 +834,7 @@ class HomeScreen extends StatelessWidget {
                     height: 54,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: _line, width: 2),
+                      border: Border.all(color: palette.accent, width: 2),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Image.asset(
@@ -751,231 +846,328 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 17),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: _line),
-                bottom: BorderSide(color: _line),
-              ),
+            decoration: BoxDecoration(
+              color: palette.card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: palette.line),
             ),
             child: Row(
               children: [
                 Expanded(
                   child: _DashboardMetric(
-                    label: 'Attendance · sample',
+                    label: prefs.showSampleBadges
+                        ? 'Attendance · sample'
+                        : 'Attendance',
                     value: '$attendancePercent%',
+                    palette: palette,
+                    onTap: () => onOpenStudentCenter(3),
                   ),
                 ),
-                Container(width: 1, height: 34, color: _line),
+                Container(width: 1, height: 34, color: palette.line),
                 Expanded(
-                  child: _DashboardMetric(label: 'SGPA', value: '8.45'),
+                  child: _DashboardMetric(
+                    label: 'SGPA',
+                    value: '8.45',
+                    palette: palette,
+                    onTap: () => onOpenStudentCenter(4),
+                  ),
                 ),
-                Container(width: 1, height: 34, color: _line),
+                Container(width: 1, height: 34, color: palette.line),
                 Expanded(
                   child: _DashboardMetric(
                     label: 'Today',
                     value:
                         '${todayClasses.length} ${todayClasses.length == 1 ? 'class' : 'classes'}',
+                    palette: palette,
+                    onTap: () => onOpenStudentCenter(1),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Expanded(
-                child: _EditorialHeading(title: 'Today’s classes'),
-              ),
-              TextButton(
-                onPressed: () => onOpenStudentCenter(1),
-                child: const Text('TIMETABLE'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (todayClasses.isNotEmpty)
-            Material(
-              color: _plum,
-              child: InkWell(
-                onTap: () => onOpenStudentCenter(1),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'FIRST CLASS TODAY · SAMPLE SCHEDULE',
-                        style: TextStyle(
-                          color: _coral,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1,
-                        ),
+          if (prefs.showClassReminders) ...[
+            SizedBox(height: gap),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: _EditorialHeading(
+                    title: 'Today’s classes',
+                    palette: palette,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => onOpenStudentCenter(1),
+                  child: const Text('TIMETABLE'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (todayClasses.isNotEmpty)
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [palette.plum, const Color(0xFF23574B)],
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: palette.isDark ? 0.35 : 0.12,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        todayClasses.first.title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontFamily: 'serif',
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${todayClasses.first.time}  ·  ${todayClasses.first.location}',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const Row(
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => onOpenStudentCenter(1),
+                    borderRadius: BorderRadius.circular(22),
+                    child: Padding(
+                      padding: EdgeInsets.all(prefs.compactCards ? 14 : 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'OPEN MY DAY',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: .9,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.accent,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              prefs.showSampleBadges
+                                  ? 'FIRST CLASS TODAY · SAMPLE'
+                                  : 'FIRST CLASS TODAY',
+                              style: TextStyle(
+                                color: palette.onAccent,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                           ),
-                          SizedBox(width: 7),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            color: _coral,
-                            size: 16,
+                          const SizedBox(height: 10),
+                          Text(
+                            todayClasses.first.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'serif',
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${todayClasses.first.time}  ·  ${todayClasses.first.location}',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              const Text(
+                                'OPEN MY DAY',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: .9,
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                color: palette.accent,
+                                size: 16,
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: _mint,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Text(
-                'No sample classes today. Your planner and campus tools are ready when you need them.',
-                style: TextStyle(color: _ink, fontSize: 12, height: 1.4),
-              ),
-            ),
-          ...todayClasses
-              .skip(1)
-              .take(2)
-              .map(
-                (item) => _SampleClassRow(
-                  time: item.time.split('–').first,
-                  title: item.title,
-                  location: '${item.location} · Sample',
-                  onTap: () => onOpenStudentCenter(1),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: palette.mint,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: palette.line),
+                ),
+                child: Text(
+                  'No sample classes today. Your planner and campus tools are ready when you need them.',
+                  style: TextStyle(color: palette.ink, fontSize: 12, height: 1.4),
                 ),
               ),
-          const SizedBox(height: 17),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Expanded(child: _EditorialHeading(title: 'Fee snapshot')),
-              TextButton(
-                onPressed: () => onOpenStudentCenter(2),
-                child: const Text('VIEW DETAILS'),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: _line),
-                bottom: BorderSide(color: _line),
-              ),
-            ),
-            child: Row(
+            ...todayClasses
+                .skip(1)
+                .take(2)
+                .map(
+                  (item) => _SampleClassRow(
+                    time: item.time.split('–').first,
+                    title: item.title,
+                    location: prefs.showSampleBadges
+                        ? '${item.location} · Sample'
+                        : item.location,
+                    palette: palette,
+                    onTap: () => onOpenStudentCenter(1),
+                  ),
+                ),
+            SizedBox(height: gap - 2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: _EditorialHeading(
+                    title: 'Fee snapshot',
+                    palette: palette,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => onOpenStudentCenter(2),
+                  child: const Text('VIEW DETAILS'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Material(
+              color: palette.card,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                onTap: () => onOpenStudentCenter(2),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  padding: EdgeInsets.all(prefs.compactCards ? 13 : 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: palette.line),
+                  ),
+                  child: Row(
                     children: [
-                      const Text(
-                        'SAMPLE BALANCE DUE',
-                        style: TextStyle(
-                          color: _muted,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: .8,
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: palette.peach,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.account_balance_wallet_outlined,
+                          color: palette.ink,
+                          size: 20,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        formatRupees(demoStudent.balanceDue),
-                        style: const TextStyle(
-                          color: _plum,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              prefs.showSampleBadges
+                                  ? 'SAMPLE BALANCE DUE'
+                                  : 'BALANCE DUE',
+                              style: TextStyle(
+                                color: palette.muted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: .8,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              formatRupees(demoStudent.balanceDue),
+                              style: TextStyle(
+                                color: palette.ink,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              'Due date · ${demoStudent.dueDate}',
+                              style: TextStyle(
+                                color: palette.muted,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Text(
-                        'Sample due date · ${demoStudent.dueDate}',
-                        style: const TextStyle(color: _muted, fontSize: 10),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        color: palette.ink,
+                        size: 20,
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward_rounded, color: _plum, size: 20),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 15),
-          const Text(
+          ],
+          SizedBox(height: gap - 2),
+          Text(
             'YOUR SHORTCUTS',
             style: TextStyle(
-              color: _muted,
+              color: palette.muted,
               fontSize: 9,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.2,
             ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 9),
           Row(
             children: [
               _StudentQuickLink(
                 icon: Icons.event_note_outlined,
                 label: 'Classes',
+                palette: palette,
                 onTap: () => onOpenStudentCenter(1),
               ),
+              const SizedBox(width: 8),
               _StudentQuickLink(
                 icon: Icons.receipt_long_outlined,
                 label: 'Fees',
+                palette: palette,
                 onTap: () => onOpenStudentCenter(2),
               ),
+              const SizedBox(width: 8),
               _StudentQuickLink(
                 icon: Icons.grade_outlined,
                 label: 'Results',
+                palette: palette,
                 onTap: () => onOpen(resources[5]),
               ),
+              const SizedBox(width: 8),
               _StudentQuickLink(
                 icon: Icons.place_outlined,
                 label: 'Campus',
+                palette: palette,
                 onTap: () => onTab(2),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: gap),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Expanded(child: _EditorialHeading(title: 'On your radar')),
+              Expanded(
+                child: _EditorialHeading(
+                  title: 'On your radar',
+                  palette: palette,
+                ),
+              ),
               TextButton(
                 onPressed: () => onOpen(resources[4]),
                 child: const Text('ALL UPDATES'),
@@ -983,35 +1175,40 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(bottom: 5),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               noticeSourceLabel,
-              style: const TextStyle(color: _muted, fontSize: 10),
+              style: TextStyle(color: palette.muted, fontSize: 10),
             ),
           ),
           if (latestNotices.isEmpty)
-            const _HomeNoticeTile(
+            _HomeNoticeTile(
               title: 'No saved notices available',
               subtitle: 'Pull down to refresh the public feed.',
+              palette: palette,
               onTap: null,
             )
           else
             ...latestNotices
                 .take(2)
                 .map(
-                  (entry) => _HomeNoticeTile(
-                    title: entry.title,
-                    subtitle: entry.subtitle,
-                    onTap: () => onOpen(entry),
-                    isSaved: savedIds.contains(entry.id),
-                    onSave: () => onToggleSaved(entry),
+                  (entry) => Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: _HomeNoticeTile(
+                      title: entry.title,
+                      subtitle: entry.subtitle,
+                      palette: palette,
+                      onTap: () => onOpen(entry),
+                      isSaved: savedIds.contains(entry.id),
+                      onSave: () => onToggleSaved(entry),
+                    ),
                   ),
                 ),
-          const SizedBox(height: 12),
-          const Text(
+          const SizedBox(height: 10),
+          Text(
             'Independent concept · not affiliated with BBDU. Student data is fictional.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: _muted, fontSize: 10, height: 1.4),
+            style: TextStyle(color: palette.muted, fontSize: 10, height: 1.4),
           ),
         ],
       ),
@@ -1019,37 +1216,88 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _DashboardMetric extends StatelessWidget {
-  const _DashboardMetric({required this.label, required this.value});
-  final String label;
-  final String value;
+class _TopIconAction extends StatelessWidget {
+  const _TopIconAction({
+    required this.tooltip,
+    required this.onPressed,
+    required this.palette,
+    required this.icon,
+  });
+
+  final String tooltip;
+  final VoidCallback onPressed;
+  final AppPalette palette;
+  final Widget icon;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Text(
-        value,
-        style: const TextStyle(
-          color: _plum,
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
-        ),
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 38,
+    decoration: BoxDecoration(
+      color: palette.card,
+      shape: BoxShape.circle,
+      border: Border.all(color: palette.line),
+    ),
+    child: IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      padding: EdgeInsets.zero,
+      icon: icon,
+    ),
+  );
+}
+
+class _DashboardMetric extends StatelessWidget {
+  const _DashboardMetric({
+    required this.label,
+    required this.value,
+    required this.palette,
+    required this.onTap,
+  });
+  final String label;
+  final String value;
+  final AppPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(18),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              color: palette.ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: palette.muted, fontSize: 9),
+          ),
+        ],
       ),
-      const SizedBox(height: 3),
-      Text(label, style: const TextStyle(color: _muted, fontSize: 9)),
-    ],
+    ),
   );
 }
 
 class _EditorialHeading extends StatelessWidget {
-  const _EditorialHeading({required this.title});
+  const _EditorialHeading({required this.title, required this.palette});
   final String title;
+  final AppPalette palette;
 
   @override
   Widget build(BuildContext context) => Text(
     title,
-    style: const TextStyle(
-      color: _ink,
+    style: TextStyle(
+      color: palette.ink,
       fontFamily: 'serif',
       fontSize: 23,
       fontWeight: FontWeight.w700,
@@ -1063,57 +1311,72 @@ class _SampleClassRow extends StatelessWidget {
     required this.time,
     required this.title,
     required this.location,
+    required this.palette,
     required this.onTap,
   });
   final String time;
   final String title;
   final String location;
+  final AppPalette palette;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: _line)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 54,
-            child: Text(
-              time,
-              style: const TextStyle(
-                color: _plum,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Material(
+      color: palette.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: palette.line),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: palette.lilac,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  time,
+                  style: TextStyle(
+                    color: palette.ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  location,
-                  style: const TextStyle(color: _muted, fontSize: 10),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: palette.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      location,
+                      style: TextStyle(color: palette.muted, fontSize: 10),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: palette.muted, size: 18),
+            ],
           ),
-          const Icon(Icons.chevron_right_rounded, color: _muted, size: 18),
-        ],
+        ),
       ),
     ),
   );
@@ -1123,31 +1386,50 @@ class _StudentQuickLink extends StatelessWidget {
   const _StudentQuickLink({
     required this.icon,
     required this.label,
+    required this.palette,
     required this.onTap,
   });
   final IconData icon;
   final String label;
+  final AppPalette palette;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          children: [
-            Icon(icon, color: _plum, size: 21),
-            const SizedBox(height: 5),
-            Text(
-              label,
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
+    child: Material(
+      color: palette.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: palette.line),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: palette.lilac,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: palette.ink, size: 18),
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -1158,6 +1440,7 @@ class _HomeNoticeTile extends StatelessWidget {
   const _HomeNoticeTile({
     required this.title,
     required this.subtitle,
+    required this.palette,
     required this.onTap,
     this.isSaved = false,
     this.onSave,
@@ -1165,6 +1448,7 @@ class _HomeNoticeTile extends StatelessWidget {
 
   final String title;
   final String subtitle;
+  final AppPalette palette;
   final VoidCallback? onTap;
   final bool isSaved;
   final VoidCallback? onSave;
@@ -1172,13 +1456,16 @@ class _HomeNoticeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: palette.card,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: _line)),
+          padding: const EdgeInsets.fromLTRB(14, 13, 10, 13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: palette.line),
           ),
           child: Row(
             children: [
@@ -1188,14 +1475,17 @@ class _HomeNoticeTile extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
+                        horizontal: 8,
                         vertical: 3,
                       ),
-                      color: _coral,
-                      child: const Text(
+                      decoration: BoxDecoration(
+                        color: palette.accent,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
                         'BBDU UPDATE',
                         style: TextStyle(
-                          color: _plum,
+                          color: palette.onAccent,
                           fontSize: 8,
                           fontWeight: FontWeight.w900,
                           letterSpacing: .8,
@@ -1207,10 +1497,10 @@ class _HomeNoticeTile extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _ink,
+                      style: TextStyle(
+                        color: palette.ink,
                         fontSize: 14,
-                        height: 1.2,
+                        height: 1.25,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1219,7 +1509,7 @@ class _HomeNoticeTile extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted, fontSize: 10),
+                      style: TextStyle(color: palette.muted, fontSize: 10),
                     ),
                   ],
                 ),
@@ -1233,14 +1523,14 @@ class _HomeNoticeTile extends StatelessWidget {
                     isSaved
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
-                    color: isSaved ? _plum : _muted,
-                    size: 17,
+                    color: isSaved ? palette.ink : palette.muted,
+                    size: 19,
                   ),
                 )
               else
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: _muted,
+                  color: palette.muted,
                   size: 18,
                 ),
             ],
@@ -1257,10 +1547,14 @@ class ExploreScreen extends StatefulWidget {
     required this.onOpen,
     required this.onToggleSaved,
     required this.savedIds,
+    required this.palette,
+    required this.prefs,
   });
   final ValueChanged<AppEntry> onOpen;
   final ValueChanged<AppEntry> onToggleSaved;
   final Set<String> savedIds;
+  final AppPalette palette;
+  final AppPreferences prefs;
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
@@ -1279,6 +1573,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = widget.palette;
+    final compact = widget.prefs.compactCards;
     final query = _search.text.trim().toLowerCase();
     final visible = programs.where((program) {
       final matchesLevel = _level == 'All' || program.level == _level;
@@ -1289,18 +1585,37 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: EdgeInsets.fromLTRB(18, 10, 18, compact ? 96 : 104),
       children: [
         Text(
           'Find your direction',
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: TextStyle(
+            color: palette.ink,
+            fontFamily: 'serif',
+            fontSize: 28,
+            height: 1.08,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -.4,
+          ),
         ),
-        const SizedBox(height: 5),
-        const Text(
+        const SizedBox(height: 6),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            width: 34,
+            height: 3,
+            decoration: BoxDecoration(
+              color: palette.accent,
+              borderRadius: BorderRadius.circular(9),
+            ),
+          ),
+        ),
+        const SizedBox(height: 9),
+        Text(
           'Browse programs from BBDU’s public course catalog.',
-          style: TextStyle(color: _muted, fontSize: 13),
+          style: TextStyle(color: palette.muted, fontSize: 13),
         ),
-        const SizedBox(height: 17),
+        const SizedBox(height: 16),
         TextField(
           controller: _search,
           onChanged: (_) => setState(() {}),
@@ -1317,45 +1632,58 @@ class _ExploreScreenState extends State<ExploreScreen> {
             scrollDirection: Axis.horizontal,
             children: ['All', 'UG', 'PG', 'PhD']
                 .map(
-                  (level) => Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(
-                        level == 'All'
-                            ? 'All levels'
-                            : level == 'UG'
-                            ? 'Undergraduate'
-                            : level == 'PG'
-                            ? 'Postgraduate'
-                            : 'Doctoral',
+                  (level) {
+                    final selected = _level == level;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(
+                          level == 'All'
+                              ? 'All levels'
+                              : level == 'UG'
+                              ? 'Undergraduate'
+                              : level == 'PG'
+                              ? 'Postgraduate'
+                              : 'Doctoral',
+                        ),
+                        selected: selected,
+                        onSelected: (_) => setState(() => _level = level),
+                        selectedColor: palette.accent,
+                        backgroundColor: palette.card,
+                        side: BorderSide(
+                          color: selected ? palette.accent : palette.line,
+                        ),
+                        labelStyle: TextStyle(
+                          color: selected ? palette.onAccent : palette.muted,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      selected: _level == level,
-                      onSelected: (_) => setState(() => _level = level),
-                      selectedColor: _peach,
-                      labelStyle: TextStyle(
-                        color: _level == level ? _plum : _muted,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                    );
+                  },
                 )
                 .toList(),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: _paper,
-            border: Border.all(color: _line),
-            borderRadius: BorderRadius.circular(15),
+            color: palette.card,
+            border: Border.all(color: palette.line),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               isExpanded: true,
               value: _school,
+              dropdownColor: palette.card,
               borderRadius: BorderRadius.circular(16),
-              icon: const Icon(Icons.expand_more_rounded, color: _plum),
+              icon: Icon(Icons.expand_more_rounded, color: palette.ink),
+              style: TextStyle(
+                color: palette.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
               items: <String>['All schools', ...schools, 'Research']
                   .map(
                     (school) => DropdownMenuItem(
@@ -1363,7 +1691,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       child: Text(
                         school,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13),
+                        style: TextStyle(color: palette.ink, fontSize: 13),
                       ),
                     ),
                   )
@@ -1373,28 +1701,34 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: palette.lilac,
+                borderRadius: BorderRadius.circular(99),
+              ),
               child: Text(
                 '${visible.length} programs',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: _muted,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: palette.ink,
                 ),
               ),
             ),
-            const Icon(Icons.tune_rounded, size: 17, color: _muted),
+            const Spacer(),
+            Icon(Icons.tune_rounded, size: 16, color: palette.muted),
             const SizedBox(width: 5),
-            const Text(
+            Text(
               'Filters update as you type',
-              style: TextStyle(fontSize: 10, color: _muted),
+              style: TextStyle(fontSize: 10, color: palette.muted),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         if (visible.isEmpty)
           const _EmptyState(
             icon: Icons.search_off_rounded,
@@ -1404,19 +1738,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
         else
           ...visible.map(
             (entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: EdgeInsets.only(bottom: compact ? 8 : 11),
               child: ProgramCard(
                 entry: entry,
                 isSaved: widget.savedIds.contains(entry.id),
                 onOpen: () => widget.onOpen(entry),
                 onSave: () => widget.onToggleSaved(entry),
+                palette: palette,
+                compact: compact,
               ),
             ),
           ),
-        const SizedBox(height: 4),
-        const Text(
+        const SizedBox(height: 6),
+        Text(
           'Course titles and summaries are a public-site snapshot. Confirm current eligibility, duration and fees on the official course page.',
-          style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
+          style: TextStyle(color: palette.muted, fontSize: 11, height: 1.4),
         ),
       ],
     );
@@ -1431,12 +1767,16 @@ class CampusScreen extends StatefulWidget {
     required this.savedIds,
     required this.onOpenMap,
     required this.onDirections,
+    required this.palette,
+    required this.prefs,
   });
   final ValueChanged<AppEntry> onOpen;
   final ValueChanged<AppEntry> onToggleSaved;
   final Set<String> savedIds;
   final VoidCallback onOpenMap;
   final VoidCallback onDirections;
+  final AppPalette palette;
+  final AppPreferences prefs;
 
   @override
   State<CampusScreen> createState() => _CampusScreenState();
@@ -1454,6 +1794,8 @@ class _CampusScreenState extends State<CampusScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = widget.palette;
+    final compact = widget.prefs.compactCards;
     final query = _search.text.toLowerCase().trim();
     final entries = (_view == 'Places' ? campusPlaces : clubs)
         .where((entry) => query.isEmpty || entry.searchable.contains(query))
@@ -1462,12 +1804,12 @@ class _CampusScreenState extends State<CampusScreen> {
         ? entries.where((entry) => entry.id != 'place-library').toList()
         : entries;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 11, 18, 25),
+      padding: EdgeInsets.fromLTRB(18, 10, 18, compact ? 96 : 104),
       children: [
-        const Text(
+        Text(
           'Campus guide',
           style: TextStyle(
-            color: _ink,
+            color: palette.ink,
             fontFamily: 'serif',
             fontSize: 28,
             height: 1.08,
@@ -1478,14 +1820,21 @@ class _CampusScreenState extends State<CampusScreen> {
         const SizedBox(height: 6),
         Align(
           alignment: Alignment.centerLeft,
-          child: Container(width: 34, height: 3, color: _coral),
+          child: Container(
+            width: 34,
+            height: 3,
+            decoration: BoxDecoration(
+              color: palette.accent,
+              borderRadius: BorderRadius.circular(9),
+            ),
+          ),
         ),
         const SizedBox(height: 9),
-        const Text(
+        Text(
           'Find your place',
-          style: TextStyle(color: _muted, fontSize: 13),
+          style: TextStyle(color: palette.muted, fontSize: 13),
         ),
-        const SizedBox(height: 13),
+        const SizedBox(height: 14),
         TextField(
           controller: _search,
           onChanged: (_) => setState(() {}),
@@ -1495,30 +1844,32 @@ class _CampusScreenState extends State<CampusScreen> {
                 ? 'Search buildings, labs, facilities'
                 : 'Search student communities',
             suffixIcon: IconButton(
-              tooltip: 'Open campus map filters',
+              tooltip: 'Open interactive campus map',
               onPressed: widget.onOpenMap,
-              icon: const Icon(Icons.tune_rounded),
+              icon: Icon(Icons.map_outlined, color: palette.ink),
             ),
           ),
         ),
-        const SizedBox(height: 13),
+        const SizedBox(height: 14),
         _CampusMapLauncher(
           onOpenMap: widget.onOpenMap,
           onDirections: widget.onDirections,
           onOpenLibrary: () => widget.onOpen(campusPlaces.first),
+          palette: palette,
         ),
         const SizedBox(height: 16),
         SegmentedButton<String>(
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(
               value: 'Places',
               label: Text('Places'),
-              icon: Icon(Icons.place_outlined),
+              icon: Icon(Icons.place_outlined, size: 17),
             ),
             ButtonSegment(
               value: 'Clubs',
               label: Text('Clubs'),
-              icon: Icon(Icons.groups_outlined),
+              icon: Icon(Icons.groups_outlined, size: 17),
             ),
           ],
           selected: <String>{_view},
@@ -1526,33 +1877,72 @@ class _CampusScreenState extends State<CampusScreen> {
               setState(() => _view = selection.first),
           style: ButtonStyle(
             visualDensity: VisualDensity.compact,
+            backgroundColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.selected)) {
+                return palette.accent;
+              }
+              return palette.card;
+            }),
+            foregroundColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.selected)) {
+                return palette.onAccent;
+              }
+              return palette.ink;
+            }),
+            side: WidgetStatePropertyAll(BorderSide(color: palette.line)),
             textStyle: const WidgetStatePropertyAll(
               TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         if (listEntries.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _view == 'Places' ? 'Explore campus' : 'Find your community',
-              style: const TextStyle(
-                color: _ink,
-                fontFamily: 'serif',
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _view == 'Places' ? 'Explore campus' : 'Find your community',
+                    style: TextStyle(
+                      color: palette.ink,
+                      fontFamily: 'serif',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.lilac,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '${listEntries.length}',
+                    style: TextStyle(
+                      color: palette.ink,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ...listEntries.map(
           (entry) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: EdgeInsets.only(bottom: compact ? 8 : 10),
             child: _CompactCampusEntry(
               entry: entry,
               isSaved: widget.savedIds.contains(entry.id),
               onOpen: () => widget.onOpen(entry),
               onSave: () => widget.onToggleSaved(entry),
+              palette: palette,
+              compact: compact,
             ),
           ),
         ),
@@ -1567,77 +1957,84 @@ class _CompactCampusEntry extends StatelessWidget {
     required this.isSaved,
     required this.onOpen,
     required this.onSave,
+    required this.palette,
+    this.compact = false,
   });
 
   final AppEntry entry;
   final bool isSaved;
   final VoidCallback onOpen;
   final VoidCallback onSave;
+  final AppPalette palette;
+  final bool compact;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    decoration: BoxDecoration(
-      color: Colors.transparent,
-      border: Border(bottom: BorderSide(color: _line)),
-    ),
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onOpen,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(11, 10, 7, 10),
-          child: Row(
-            children: [
-              Container(
-                width: 39,
-                height: 39,
-                decoration: BoxDecoration(
-                  color: _lilac,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(entry.icon, color: _plum, size: 19),
+  Widget build(BuildContext context) => Material(
+    color: palette.card,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      onTap: onOpen,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          compact ? 10 : 12,
+          8,
+          compact ? 10 : 12,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: palette.line),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: palette.lilac,
+                borderRadius: BorderRadius.circular(13),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
+              child: Icon(entry.icon, color: palette.ink, size: 19),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      entry.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted, fontSize: 9),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    entry.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: palette.muted, fontSize: 10),
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: isSaved ? 'Remove saved item' : 'Save item',
-                visualDensity: VisualDensity.compact,
-                onPressed: onSave,
-                icon: Icon(
-                  isSaved
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  color: isSaved ? _coral : _muted,
-                  size: 18,
-                ),
+            ),
+            IconButton(
+              tooltip: isSaved ? 'Remove saved item' : 'Save item',
+              visualDensity: VisualDensity.compact,
+              onPressed: onSave,
+              icon: Icon(
+                isSaved
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+                color: isSaved ? palette.ink : palette.muted,
+                size: 19,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
@@ -1649,29 +2046,38 @@ class _CampusMapLauncher extends StatelessWidget {
     required this.onOpenMap,
     required this.onDirections,
     required this.onOpenLibrary,
+    required this.palette,
   });
   final VoidCallback onOpenMap;
   final VoidCallback onDirections;
   final VoidCallback onOpenLibrary;
+  final AppPalette palette;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: palette.card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE8E6E1)),
+        border: Border.all(color: palette.line),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: palette.isDark ? 0.25 : 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(21)),
             child: Material(
-              color: _lilac,
+              color: palette.lilac,
               child: InkWell(
                 onTap: onOpenMap,
                 child: SizedBox(
-                  height: 208,
+                  height: 204,
                   width: double.infinity,
                   child: Stack(
                     fit: StackFit.expand,
@@ -1682,26 +2088,27 @@ class _CampusMapLauncher extends StatelessWidget {
                         top: 13,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
+                            horizontal: 10,
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .94),
+                            color: palette.card.withValues(alpha: .94),
                             borderRadius: BorderRadius.circular(99),
+                            border: Border.all(color: palette.line),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.explore_rounded,
-                                color: _plum,
+                                color: palette.ink,
                                 size: 14,
                               ),
-                              SizedBox(width: 5),
+                              const SizedBox(width: 5),
                               Text(
                                 'BBDU CITY',
                                 style: TextStyle(
-                                  color: _ink,
+                                  color: palette.ink,
                                   fontSize: 8,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: .75,
@@ -1719,28 +2126,28 @@ class _CampusMapLauncher extends StatelessWidget {
                           icon: Icons.my_location_rounded,
                         ),
                       ),
-                      const Positioned(
+                      Positioned(
                         left: 182,
                         top: 68,
                         child: _MapDot(
-                          color: _coral,
+                          color: palette.accent,
                           icon: Icons.local_library_rounded,
                           large: true,
                         ),
                       ),
-                      const Positioned(
+                      Positioned(
                         right: 44,
                         top: 38,
                         child: _MapDot(
-                          color: _plum,
+                          color: palette.plum,
                           icon: Icons.science_rounded,
                         ),
                       ),
-                      const Positioned(
+                      Positioned(
                         right: 83,
                         bottom: 40,
                         child: _MapDot(
-                          color: _plum,
+                          color: palette.plum,
                           icon: Icons.sports_soccer_rounded,
                         ),
                       ),
@@ -1749,17 +2156,18 @@ class _CampusMapLauncher extends StatelessWidget {
                         bottom: 12,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
+                            horizontal: 10,
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .94),
+                            color: palette.card.withValues(alpha: .94),
                             borderRadius: BorderRadius.circular(99),
+                            border: Border.all(color: palette.line),
                           ),
-                          child: const Text(
+                          child: Text(
                             '12 campus places',
                             style: TextStyle(
-                              color: _ink,
+                              color: palette.ink,
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
                             ),
@@ -1773,73 +2181,64 @@ class _CampusMapLauncher extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+            padding: const EdgeInsets.fromLTRB(13, 12, 13, 13),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        'assets/images/campus_hero.png',
-                        width: 50,
-                        height: 48,
-                        fit: BoxFit.cover,
+                InkWell(
+                  onTap: onOpenLibrary,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/images/campus_hero.png',
+                          width: 50,
+                          height: 48,
+                          fit: BoxFit.cover,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 9),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Central Library',
-                            style: TextStyle(
-                              color: _ink,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Central Library',
+                              style: TextStyle(
+                                color: palette.ink,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'Books · research · student spaces',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: _muted, fontSize: 9),
-                          ),
-                        ],
+                            const SizedBox(height: 3),
+                            Text(
+                              'Books · research · student spaces',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: palette.muted,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Central Library details',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: onOpenLibrary,
-                      icon: const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
-                        color: _ink,
+                        color: palette.ink,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
-                  height: 42,
+                  height: 44,
                   child: FilledButton.icon(
                     onPressed: onDirections,
                     icon: const Icon(Icons.navigation_rounded, size: 16),
                     label: const Text('Preview route'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _coral,
-                      foregroundColor: _plum,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
                   ),
                 ),
               ],
@@ -2000,6 +2399,8 @@ class HubScreen extends StatefulWidget {
     required this.onOpenStudentCenter,
     required this.attendancePercent,
     required this.onOpenSettings,
+    required this.palette,
+    required this.prefs,
   });
   final ValueChanged<AppEntry> onOpen;
   final ValueChanged<AppEntry> onToggleSaved;
@@ -2007,6 +2408,8 @@ class HubScreen extends StatefulWidget {
   final ValueChanged<int> onOpenStudentCenter;
   final int attendancePercent;
   final VoidCallback onOpenSettings;
+  final AppPalette palette;
+  final AppPreferences prefs;
 
   @override
   State<HubScreen> createState() => _HubScreenState();
@@ -2044,29 +2447,56 @@ class _HubScreenState extends State<HubScreen> {
               (query.isEmpty || entry.searchable.contains(query)),
         )
         .toList();
+    final palette = widget.palette;
+    final prefs = widget.prefs;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 25),
+      padding: EdgeInsets.fromLTRB(18, 10, 18, prefs.compactCards ? 96 : 104),
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: widget.onOpenSettings,
-            icon: const Icon(Icons.settings_outlined, size: 17),
-            label: const Text('Settings'),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Student hub',
+                style: TextStyle(
+                  color: palette.ink,
+                  fontFamily: 'serif',
+                  fontSize: 27,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.4,
+                ),
+              ),
+            ),
+            _TopIconAction(
+              tooltip: 'Settings',
+              onPressed: widget.onOpenSettings,
+              palette: palette,
+              icon: Icon(
+                Icons.settings_outlined,
+                color: palette.ink,
+                size: 20,
+              ),
+            ),
+          ],
         ),
-        _StudentSpaceHero(onTap: () => widget.onOpenStudentCenter(0)),
+        const SizedBox(height: 14),
+        _StudentSpaceHero(
+          onTap: () => widget.onOpenStudentCenter(0),
+          palette: palette,
+          showSampleBadge: prefs.showSampleBadges,
+        ),
         const SizedBox(height: 14),
         _StudentOverview(
           attendancePercent: widget.attendancePercent,
+          palette: palette,
+          showSampleBadge: prefs.showSampleBadges,
           onFees: () => widget.onOpenStudentCenter(2),
           onReceipts: () => widget.onOpenStudentCenter(2),
         ),
-        const SizedBox(height: 19),
-        const Text(
+        const SizedBox(height: 20),
+        Text(
           'My academics',
           style: TextStyle(
-            color: _ink,
+            color: palette.ink,
             fontFamily: 'serif',
             fontSize: 21,
             fontWeight: FontWeight.w700,
@@ -2079,35 +2509,42 @@ class _HubScreenState extends State<HubScreen> {
             _AcademicShortcut(
               icon: Icons.calendar_month_outlined,
               label: 'Timetable',
+              palette: palette,
               onTap: () => widget.onOpenStudentCenter(1),
             ),
             const SizedBox(width: 8),
             _AcademicShortcut(
               icon: Icons.auto_stories_outlined,
               label: 'Subjects',
+              palette: palette,
               onTap: () => widget.onOpenStudentCenter(3),
             ),
             const SizedBox(width: 8),
             _AcademicShortcut(
               icon: Icons.bar_chart_rounded,
               label: 'Grades',
+              palette: palette,
               onTap: () => widget.onOpenStudentCenter(4),
             ),
             const SizedBox(width: 8),
             _AcademicShortcut(
               icon: Icons.checklist_rounded,
               label: 'Planner',
+              palette: palette,
               onTap: () => widget.onOpenStudentCenter(5),
             ),
           ],
         ),
         const SizedBox(height: 15),
-        _AcademicsBanner(onTap: () => widget.onOpenStudentCenter(5)),
-        const SizedBox(height: 20),
-        const Text(
+        _AcademicsBanner(
+          palette: palette,
+          onTap: () => widget.onOpenStudentCenter(5),
+        ),
+        const SizedBox(height: 22),
+        Text(
           'Student services',
           style: TextStyle(
-            color: _ink,
+            color: palette.ink,
             fontFamily: 'serif',
             fontSize: 21,
             fontWeight: FontWeight.w700,
@@ -2135,9 +2572,9 @@ class _HubScreenState extends State<HubScreen> {
                     child: ChoiceChip(
                       label: Text(category),
                       selected: _category == category,
-                      selectedColor: _peach,
+                      selectedColor: palette.peach,
                       labelStyle: TextStyle(
-                        color: _category == category ? _plum : _muted,
+                        color: _category == category ? palette.ink : palette.muted,
                         fontWeight: FontWeight.w700,
                       ),
                       onSelected: (_) => setState(() => _category = category),
@@ -2170,118 +2607,153 @@ class _HubScreenState extends State<HubScreen> {
 }
 
 class _StudentSpaceHero extends StatelessWidget {
-  const _StudentSpaceHero({required this.onTap});
+  const _StudentSpaceHero({
+    required this.onTap,
+    required this.palette,
+    required this.showSampleBadge,
+  });
   final VoidCallback onTap;
+  final AppPalette palette;
+  final bool showSampleBadge;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: 222,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
-                'assets/images/campus_hero.png',
-                fit: BoxFit.cover,
-                alignment: const Alignment(.85, .35),
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [_plum, Color(0xEE183D35), Color(0xAE183D35)],
-                    stops: [0, .56, 1],
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: palette.isDark ? 0.35 : 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Material(
+          color: palette.plum,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              height: 214,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    'assets/images/campus_hero.png',
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(.85, .35),
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Student space',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'serif',
-                        fontSize: 25,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -.35,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          palette.plum,
+                          palette.plum.withValues(alpha: 0.92),
+                          palette.plum.withValues(alpha: 0.7),
+                        ],
+                        stops: const [0, .56, 1],
                       ),
                     ),
-                    const SizedBox(height: 7),
-                    Container(width: 34, height: 3, color: _coral),
-                    const Spacer(),
-                    Row(
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 53,
-                          height: 53,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white54,
-                              width: 1.2,
-                            ),
+                        const Text(
+                          'Student space',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontFamily: 'serif',
+                            fontSize: 25,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -.35,
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Image.asset(
-                            'assets/images/student-demo-avatar.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Center(
-                                  child: Text(
-                                    'AS',
+                        ),
+                        const SizedBox(height: 7),
+                        Container(
+                          width: 34,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: palette.accent,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Container(
+                              width: 53,
+                              height: 53,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: palette.accent.withValues(alpha: 0.8),
+                                  width: 1.6,
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Image.asset(
+                                'assets/images/student-demo-avatar.png',
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Center(
+                                      child: Text(
+                                        'AS',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontFamily: 'serif',
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Aarav Student',
                                     style: TextStyle(
                                       color: Colors.white,
-                                      fontFamily: 'serif',
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                ),
-                          ),
-                        ),
-                        const SizedBox(width: 11),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Aarav Student',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                  const SizedBox(height: 3),
+                                  const Text(
+                                    'B.Tech · CSE',
+                                    style: TextStyle(
+                                      color: Color(0xFFDCE6F2),
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                  if (showSampleBadge) ...[
+                                    const SizedBox(height: 7),
+                                    _DemoAccountPill(palette: palette),
+                                  ],
+                                ],
                               ),
-                              SizedBox(height: 3),
-                              Text(
-                                'B.Tech · CSE',
-                                style: TextStyle(
-                                  color: Color(0xFFDCE6F2),
-                                  fontSize: 11,
-                                ),
-                              ),
-                              SizedBox(height: 7),
-                              _DemoAccountPill(),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: Colors.white,
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: Colors.white,
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -2290,18 +2762,19 @@ class _StudentSpaceHero extends StatelessWidget {
 }
 
 class _DemoAccountPill extends StatelessWidget {
-  const _DemoAccountPill();
+  const _DemoAccountPill({required this.palette});
+  final AppPalette palette;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: const Color(0xFFF5E7CF),
+      color: palette.accent,
       borderRadius: BorderRadius.circular(99),
     ),
-    child: const Text(
+    child: Text(
       'DEMO ACCOUNT',
       style: TextStyle(
-        color: _plum,
+        color: palette.onAccent,
         fontSize: 8,
         fontWeight: FontWeight.w900,
         letterSpacing: .45,
@@ -2315,20 +2788,23 @@ class _StudentOverview extends StatelessWidget {
     required this.onFees,
     required this.onReceipts,
     required this.attendancePercent,
+    required this.palette,
+    required this.showSampleBadge,
   });
   final VoidCallback onFees;
   final VoidCallback onReceipts;
   final int attendancePercent;
+  final AppPalette palette;
+  final bool showSampleBadge;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(13, 14, 13, 12),
-      decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: _line),
-          bottom: BorderSide(color: _line),
-        ),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.line),
       ),
       child: Column(
         children: [
@@ -2339,22 +2815,25 @@ class _StudentOverview extends StatelessWidget {
                   label: 'Attendance',
                   value: '$attendancePercent%',
                   icon: Icons.event_available_rounded,
+                  palette: palette,
                 ),
               ),
-              Container(width: 1, height: 39, color: _line),
+              Container(width: 1, height: 39, color: palette.line),
               Expanded(
                 child: _StudentMetric(
                   label: 'Balance',
                   value: formatRupees(demoStudent.balanceDue),
                   icon: Icons.account_balance_wallet_outlined,
+                  palette: palette,
                 ),
               ),
-              Container(width: 1, height: 39, color: _line),
+              Container(width: 1, height: 39, color: palette.line),
               Expanded(
                 child: _StudentMetric(
                   label: 'CGPA',
                   value: '8.4',
                   icon: Icons.workspace_premium_outlined,
+                  palette: palette,
                 ),
               ),
             ],
@@ -2368,8 +2847,8 @@ class _StudentOverview extends StatelessWidget {
               icon: const Icon(Icons.receipt_long_rounded, size: 17),
               label: const Text('View fee ledger'),
               style: FilledButton.styleFrom(
-                backgroundColor: _coral,
-                foregroundColor: _plum,
+                backgroundColor: palette.accent,
+                foregroundColor: palette.onAccent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -2382,36 +2861,51 @@ class _StudentOverview extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Material(
-            color: Colors.transparent,
+            color: palette.paper,
+            borderRadius: BorderRadius.circular(12),
             child: InkWell(
               onTap: onReceipts,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
-                    Icon(Icons.description_outlined, color: _plum, size: 17),
-                    SizedBox(width: 9),
+                    Icon(
+                      Icons.description_outlined,
+                      color: palette.ink,
+                      size: 17,
+                    ),
+                    const SizedBox(width: 9),
                     Expanded(
                       child: Text(
                         'Receipts · 2',
                         style: TextStyle(
-                          color: _ink,
-                          fontSize: 11,
+                          color: palette.ink,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: _muted, size: 18),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: palette.muted,
+                      size: 18,
+                    ),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 7),
-          const Text(
-            'Fictional demo values · never used for payment or assessment.',
-            style: TextStyle(color: _muted, fontSize: 8),
-          ),
+          if (showSampleBadge) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Fictional demo values · never used for payment or assessment.',
+              style: TextStyle(color: palette.muted, fontSize: 9),
+            ),
+          ],
         ],
       ),
     );
@@ -2423,30 +2917,40 @@ class _StudentMetric extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
+    required this.palette,
   });
   final String label;
   final String value;
   final IconData icon;
+  final AppPalette palette;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Column(
       children: [
-        Icon(icon, color: _coral, size: 16),
-        const SizedBox(height: 5),
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: palette.lilac,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(icon, color: palette.ink, size: 15),
+        ),
+        const SizedBox(height: 6),
         Text(
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: _muted, fontSize: 9),
+          style: TextStyle(color: palette.muted, fontSize: 9),
         ),
         const SizedBox(height: 3),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
             value,
-            style: const TextStyle(
-              color: _ink,
+            style: TextStyle(
+              color: palette.ink,
               fontSize: 13,
               fontWeight: FontWeight.w900,
             ),
@@ -2461,33 +2965,52 @@ class _AcademicShortcut extends StatelessWidget {
   const _AcademicShortcut({
     required this.icon,
     required this.label,
+    required this.palette,
     required this.onTap,
   });
   final IconData icon;
   final String label;
+  final AppPalette palette;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Expanded(
-    child: InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        height: 78,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 21, color: _plum),
-            const SizedBox(height: 7),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
+    child: Material(
+      color: palette.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: 82,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: palette.line),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: palette.lilac,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: palette.ink),
               ),
-            ),
-          ],
+              const SizedBox(height: 7),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -2495,48 +3018,67 @@ class _AcademicShortcut extends StatelessWidget {
 }
 
 class _AcademicsBanner extends StatelessWidget {
-  const _AcademicsBanner({required this.onTap});
+  const _AcademicsBanner({required this.onTap, required this.palette});
   final VoidCallback onTap;
+  final AppPalette palette;
   @override
-  Widget build(BuildContext context) => Material(
-    color: _plum,
-    child: InkWell(
-      onTap: onTap,
-      child: const SizedBox(
-        height: 74,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 17),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'PLAN YOUR WEEK',
-                      style: TextStyle(
-                        color: Color(0xFFC4E66B),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [palette.plum, const Color(0xFF23574B)],
+      ),
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: palette.isDark ? 0.3 : 0.1),
+          blurRadius: 14,
+          offset: const Offset(0, 5),
+        ),
+      ],
+    ),
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: SizedBox(
+          height: 78,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'PLAN YOUR WEEK',
+                        style: TextStyle(
+                          color: palette.accent,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Assignments & due dates',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'serif',
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Assignments & due dates',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'serif',
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.arrow_forward_rounded, color: Color(0xFFC4E66B)),
-            ],
+                Icon(Icons.arrow_forward_rounded, color: palette.accent),
+              ],
+            ),
           ),
         ),
       ),
@@ -2577,16 +3119,24 @@ class _SavedScreenState extends State<SavedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.from(Theme.of(context).brightness, AppAccent.citron);
     final entries = widget.allAvailableEntries
         .where((entry) => _savedIds.contains(entry.id))
         .toSet()
         .toList();
     return Scaffold(
-      backgroundColor: _cream,
+      backgroundColor: p.cream,
       appBar: AppBar(
-        title: const Text('Saved items'),
-        backgroundColor: _cream,
-        foregroundColor: _ink,
+        title: Text(
+          'Saved items',
+          style: TextStyle(
+            color: p.ink,
+            fontFamily: 'serif',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        backgroundColor: p.cream,
+        foregroundColor: p.ink,
         surfaceTintColor: Colors.transparent,
       ),
       body: entries.isEmpty
@@ -2600,7 +3150,7 @@ class _SavedScreenState extends State<SavedScreen> {
               children: entries
                   .map(
                     (entry) => Padding(
-                      padding: const EdgeInsets.only(bottom: 9),
+                      padding: const EdgeInsets.only(bottom: 10),
                       child: GenericEntryCard(
                         entry: entry,
                         isSaved: true,
@@ -2622,31 +3172,43 @@ class ProgramCard extends StatelessWidget {
     required this.isSaved,
     required this.onOpen,
     required this.onSave,
+    this.palette,
+    this.compact = false,
   });
   final AppEntry entry;
   final bool isSaved;
   final VoidCallback onOpen;
   final VoidCallback onSave;
+  final AppPalette? palette;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final p = palette ?? AppPalette.from(Theme.of(context).brightness, AppAccent.citron);
     return Material(
-      color: Colors.transparent,
+      color: p.card,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onOpen,
+        borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 15),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: _line)),
+          padding: EdgeInsets.all(compact ? 12 : 15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: p.line),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: p.lilac,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 alignment: Alignment.center,
-                child: Icon(entry.icon, color: _plum, size: 22),
+                child: Icon(entry.icon, color: p.ink, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -2655,19 +3217,19 @@ class ProgramCard extends StatelessWidget {
                   children: [
                     Text(
                       entry.title,
-                      style: const TextStyle(
-                        color: _ink,
+                      style: TextStyle(
+                        color: p.ink,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         height: 1.25,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     Text(
                       entry.category,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      style: TextStyle(color: p.muted, fontSize: 11),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -2680,20 +3242,20 @@ class ProgramCard extends StatelessWidget {
                               : entry.level == 'PhD'
                               ? 'Doctoral'
                               : 'Undergraduate',
-                          color: _lilac,
-                          foreground: _plum,
+                          color: p.lilac,
+                          foreground: p.ink,
                         ),
                         if (entry.duration != null)
                           _Tag(
                             label: entry.duration!,
-                            color: _mint,
-                            foreground: _ink,
+                            color: p.mint,
+                            foreground: p.ink,
                           ),
                         if (entry.programFee != null)
                           _Tag(
                             label: entry.programFee!,
-                            color: _peach,
-                            foreground: _ink,
+                            color: p.peach,
+                            foreground: p.ink,
                           ),
                       ],
                     ),
@@ -2702,8 +3264,8 @@ class ProgramCard extends StatelessWidget {
                       entry.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _muted,
+                      style: TextStyle(
+                        color: p.muted,
                         fontSize: 11,
                         height: 1.35,
                       ),
@@ -2713,12 +3275,13 @@ class ProgramCard extends StatelessWidget {
               ),
               IconButton(
                 tooltip: isSaved ? 'Remove saved item' : 'Save program',
+                visualDensity: VisualDensity.compact,
                 onPressed: onSave,
                 icon: Icon(
                   isSaved
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
-                  color: isSaved ? _coral : _muted,
+                  color: isSaved ? p.ink : p.muted,
                   size: 20,
                 ),
               ),
@@ -2745,32 +3308,40 @@ class NoticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.from(Theme.of(context).brightness, AppAccent.citron);
     return Material(
-      color: Colors.transparent,
+      color: p.card,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onOpen,
+        borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 13),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: _line)),
+          padding: const EdgeInsets.fromLTRB(13, 12, 8, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: p.line),
           ),
           child: Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: p.lilac,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 alignment: Alignment.center,
-                child: Icon(entry.icon, color: _plum, size: 21),
+                child: Icon(entry.icon, color: p.ink, size: 19),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       entry.subtitle,
-                      style: const TextStyle(
-                        color: _plum,
+                      style: TextStyle(
+                        color: p.muted,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                       ),
@@ -2780,8 +3351,8 @@ class NoticeCard extends StatelessWidget {
                       entry.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _ink,
+                      style: TextStyle(
+                        color: p.ink,
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                         height: 1.25,
@@ -2792,12 +3363,13 @@ class NoticeCard extends StatelessWidget {
               ),
               IconButton(
                 tooltip: isSaved ? 'Remove saved item' : 'Save notice',
+                visualDensity: VisualDensity.compact,
                 onPressed: onSave,
                 icon: Icon(
                   isSaved
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
-                  color: isSaved ? _coral : _muted,
+                  color: isSaved ? p.ink : p.muted,
                   size: 19,
                 ),
               ),
@@ -2822,32 +3394,40 @@ class GenericEntryCard extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onSave;
 
-  Color get _tint => switch (entry.type) {
-    EntryType.program => _lilac,
-    EntryType.notice => _peach,
-    EntryType.place => _mint,
-    EntryType.club => _lilac,
-    EntryType.service => _lilac,
+  Color _tint(AppPalette p) => switch (entry.type) {
+    EntryType.program => p.lilac,
+    EntryType.notice => p.peach,
+    EntryType.place => p.mint,
+    EntryType.club => p.lilac,
+    EntryType.service => p.lilac,
   };
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.from(Theme.of(context).brightness, AppAccent.citron);
     return Material(
-      color: Colors.transparent,
+      color: p.card,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onOpen,
+        borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 13),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: _line)),
+          padding: const EdgeInsets.fromLTRB(13, 13, 8, 13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: p.line),
           ),
           child: Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: _tint(p),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 alignment: Alignment.center,
-                child: Icon(entry.icon, color: _plum, size: 21),
+                child: Icon(entry.icon, color: p.ink, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -2858,9 +3438,9 @@ class GenericEntryCard extends StatelessWidget {
                       entry.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: _ink,
+                        color: p.ink,
                         fontWeight: FontWeight.w800,
                         height: 1.25,
                       ),
@@ -2870,13 +3450,13 @@ class GenericEntryCard extends StatelessWidget {
                       entry.subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: _muted),
+                      style: TextStyle(fontSize: 11, color: p.muted),
                     ),
                     const SizedBox(height: 7),
                     _Tag(
                       label: entry.category,
-                      color: _tint,
-                      foreground: _plum,
+                      color: _tint(p),
+                      foreground: p.ink,
                     ),
                   ],
                 ),
@@ -2884,12 +3464,13 @@ class GenericEntryCard extends StatelessWidget {
               const SizedBox(width: 3),
               IconButton(
                 tooltip: isSaved ? 'Remove saved item' : 'Save item',
+                visualDensity: VisualDensity.compact,
                 onPressed: onSave,
                 icon: Icon(
                   isSaved
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
-                  color: isSaved ? _coral : _muted,
+                  color: isSaved ? p.ink : p.muted,
                   size: 19,
                 ),
               ),
@@ -2914,8 +3495,11 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      color: color,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(99),
+      ),
       child: Text(
         label,
         maxLines: 1,
@@ -2969,6 +3553,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.from(Theme.of(context).brightness, AppAccent.citron);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(34),
@@ -2978,18 +3563,18 @@ class _EmptyState extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: _lilac,
+              decoration: BoxDecoration(
+                color: p.lilac,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: _plum, size: 30),
+              child: Icon(icon, color: p.ink, size: 30),
             ),
             const SizedBox(height: 14),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _ink,
+              style: TextStyle(
+                color: p.ink,
                 fontWeight: FontWeight.w800,
                 fontSize: 16,
               ),
@@ -2998,7 +3583,7 @@ class _EmptyState extends StatelessWidget {
             Text(
               body,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _muted, fontSize: 12, height: 1.4),
+              style: TextStyle(color: p.muted, fontSize: 12, height: 1.4),
             ),
           ],
         ),
@@ -3015,10 +3600,11 @@ void showEntryDetails(
   required VoidCallback onOpen,
 }) {
   var currentlySaved = isSaved;
+  final p = AppPalette.from(Theme.of(context).brightness, AppAccent.citron);
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: _cream,
+    backgroundColor: p.card,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(27)),
     ),
@@ -3037,7 +3623,7 @@ void showEntryDetails(
                 width: 39,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: _line,
+                  color: p.line,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -3052,8 +3638,8 @@ void showEntryDetails(
                     children: [
                       _Tag(
                         label: entry.category,
-                        color: _lilac,
-                        foreground: _plum,
+                        color: p.lilac,
+                        foreground: p.ink,
                       ),
                       const SizedBox(height: 11),
                       Text(
@@ -3073,7 +3659,7 @@ void showEntryDetails(
                     currentlySaved
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
-                    color: currentlySaved ? _coral : _muted,
+                    color: currentlySaved ? p.ink : p.muted,
                   ),
                 ),
               ],
@@ -3081,8 +3667,8 @@ void showEntryDetails(
             const SizedBox(height: 7),
             Text(
               entry.subtitle,
-              style: const TextStyle(
-                color: _muted,
+              style: TextStyle(
+                color: p.muted,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -3090,7 +3676,7 @@ void showEntryDetails(
             const SizedBox(height: 18),
             Text(
               entry.description,
-              style: const TextStyle(color: _ink, fontSize: 14, height: 1.5),
+              style: TextStyle(color: p.ink, fontSize: 14, height: 1.5),
             ),
             if (entry.duration != null) ...[
               const SizedBox(height: 17),

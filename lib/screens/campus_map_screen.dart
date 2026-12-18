@@ -30,10 +30,12 @@ class CampusMapScreen extends StatefulWidget {
     super.key,
     required this.onOpenPlace,
     this.initialPlaceId,
+    this.initialThreeDimensional = true,
   });
 
   final ValueChanged<AppEntry> onOpenPlace;
   final String? initialPlaceId;
+  final bool initialThreeDimensional;
 
   @override
   State<CampusMapScreen> createState() => _CampusMapScreenState();
@@ -66,6 +68,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
   @override
   void initState() {
     super.initState();
+    _isThreeDimensional = widget.initialThreeDimensional;
     final initialPlaceId = widget.initialPlaceId;
     if (initialPlaceId != null) {
       for (final point in campusMapPoints) {
