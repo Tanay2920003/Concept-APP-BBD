@@ -27,20 +27,49 @@ class PlatformBridge {
     }
   }
 
-  static Future<void> openUrl(String url) async {
-    await _channel.invokeMethod<void>('openUrl', <String, Object>{'url': url});
+  static Future<String?> loadStudyTasks() async {
+    try {
+      return await _channel.invokeMethod<String>('loadStudyTasks');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
   }
 
-  static Future<void> openNavigation({
-    required double latitude,
-    required double longitude,
-    required String place,
-  }) async {
-    await _channel.invokeMethod<void>('openNavigation', <String, Object>{
-      'latitude': latitude,
-      'longitude': longitude,
-      'place': place,
-    });
+  static Future<void> saveStudyTasks(String encodedTasks) async {
+    try {
+      await _channel.invokeMethod<void>('saveStudyTasks', <String, Object>{
+        'tasks': encodedTasks,
+      });
+    } on MissingPluginException {
+      // Other Flutter targets keep planner changes for the current session.
+    } on PlatformException {
+      // Keep the planner usable if device storage is unavailable.
+    }
+  }
+
+  static Future<String?> loadAttendance() async {
+    try {
+      return await _channel.invokeMethod<String>('loadAttendance');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  static Future<void> saveAttendance(String encodedAttendance) async {
+    try {
+      await _channel.invokeMethod<void>(
+        'saveAttendance',
+        <String, Object>{'attendance': encodedAttendance},
+      );
+    } on MissingPluginException {
+      // Other Flutter targets keep tracker changes for the current session.
+    } on PlatformException {
+      // Keep the tracker usable if device storage is unavailable.
+    }
   }
 
   static Future<bool> requestLocationPermission() async {
@@ -82,18 +111,6 @@ class PlatformBridge {
       'description': description,
       'amount': amount,
       'paidOn': paidOn,
-    });
-  }
-
-  static Future<void> callNumber(String phone) async {
-    await _channel.invokeMethod<void>('callNumber', <String, Object>{
-      'phone': phone,
-    });
-  }
-
-  static Future<void> emailAddress(String email) async {
-    await _channel.invokeMethod<void>('emailAddress', <String, Object>{
-      'email': email,
     });
   }
 }

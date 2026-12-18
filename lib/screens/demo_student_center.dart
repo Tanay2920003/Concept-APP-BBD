@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -13,9 +15,16 @@ const _peach = Color(0xFFFFF0D3);
 const _muted = Color(0xFF65756B);
 
 class DemoStudentCenterScreen extends StatefulWidget {
-  const DemoStudentCenterScreen({super.key, this.initialSection = 0});
+  const DemoStudentCenterScreen({
+    super.key,
+    this.initialSection = 0,
+    required this.attendance,
+    required this.onAttendanceChanged,
+  });
 
   final int initialSection;
+  final Map<String, List<int>> attendance;
+  final ValueChanged<Map<String, List<int>>> onAttendanceChanged;
 
   @override
   State<DemoStudentCenterScreen> createState() =>
@@ -24,11 +33,23 @@ class DemoStudentCenterScreen extends StatefulWidget {
 
 class _DemoStudentCenterScreenState extends State<DemoStudentCenterScreen> {
   late int _section;
+  late int _academicView;
 
   @override
   void initState() {
     super.initState();
-    _section = widget.initialSection.clamp(0, 1);
+    final requestedSection = widget.initialSection.clamp(0, 5);
+    _section = switch (requestedSection) {
+      0 => 0,
+      2 => 2,
+      _ => 1,
+    };
+    _academicView = switch (requestedSection) {
+      3 => 1,
+      4 => 1,
+      5 => 2,
+      _ => 0,
+    };
   }
 
   Future<void> _exportReceipt(DemoReceipt receipt) async {
@@ -145,6 +166,11 @@ class _DemoStudentCenterScreenState extends State<DemoStudentCenterScreen> {
                   ),
                   ButtonSegment(
                     value: 1,
+                    label: Text('Academics'),
+                    icon: Icon(Icons.school_outlined),
+                  ),
+                  ButtonSegment(
+                    value: 2,
                     label: Text('Fees & receipts'),
                     icon: Icon(Icons.receipt_long_outlined),
                   ),
@@ -175,13 +201,20 @@ class _DemoStudentCenterScreenState extends State<DemoStudentCenterScreen> {
                     child: child,
                   ),
                 ),
-                child: _section == 0
-                    ? _ProfilePage(key: const ValueKey('profile'))
-                    : _FeesPage(
-                        key: const ValueKey('fees'),
-                        onOpenFeePortal: _showFeeBreakdown,
-                        onExportReceipt: _exportReceipt,
-                      ),
+                child: switch (_section) {
+                  0 => const _ProfilePage(key: ValueKey('profile')),
+                  1 => _AcademicsPage(
+                    key: const ValueKey('academics'),
+                    initialView: _academicView,
+                    attendance: widget.attendance,
+                    onAttendanceChanged: widget.onAttendanceChanged,
+                  ),
+                  _ => _FeesPage(
+                    key: const ValueKey('fees'),
+                    onOpenFeePortal: _showFeeBreakdown,
+                    onExportReceipt: _exportReceipt,
+                  ),
+                },
               ),
             ),
           ],
@@ -445,6 +478,611 @@ class _FeesPage extends StatelessWidget {
       ],
     );
   }
+}
+
+class _AcademicsPage extends StatefulWidget {
+  const _AcademicsPage({
+    super.key,
+    this.initialView = 0,
+    required this.attendance,
+    required this.onAttendanceChanged,
+  });
+
+  final int initialView;
+  final Map<String, List<int>> attendance;
+  final ValueChanged<Map<String, List<int>>> onAttendanceChanged;
+
+  @override
+  State<_AcademicsPage> createState() => _AcademicsPageState();
+}
+
+class _AcademicsPageState extends State<_AcademicsPage> {
+  String _day = demoWeekdayFor(DateTime.now());
+  late int _view;
+  late Map<String, List<int>> _attendance;
+  final _timetableAnchor = GlobalKey();
+  final _gradesAnchor = GlobalKey();
+  final _plannerAnchor = GlobalKey();
+  List<_StudyTask> _tasks = <_StudyTask>[];
+  bool _tasksLoading = true;
+
+  static const _courses = <(String, String)>[
+    ('Data Structures', 'A · 8.7'),
+    ('Discrete Mathematics', 'A− · 8.3'),
+    ('Digital Electronics', 'B+ · 7.8'),
+    ('Communication Skills', 'A · 9.0'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _view = widget.initialView.clamp(0, 2);
+    _attendance = copyDemoAttendance(widget.attendance);
+    _loadTasks();
+    if (_view > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _jumpTo(_view));
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _AcademicsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.attendance, oldWidget.attendance)) {
+      _attendance = copyDemoAttendance(widget.attendance);
+    }
+  }
+
+  void _recordAttendance(String course, bool present) {
+    final record = _attendance[course] ?? <int>[0, 0];
+    final next = copyDemoAttendance(_attendance);
+    next[course] = <int>[record[0] + (present ? 1 : 0), record[1] + 1];
+    setState(() => _attendance = next);
+    widget.onAttendanceChanged(copyDemoAttendance(next));
+    PlatformBridge.saveAttendance(jsonEncode(next));
+  }
+
+  void _resetAttendance() {
+    final defaults = copyDemoAttendance(demoAttendanceDefaults);
+    setState(() => _attendance = defaults);
+    widget.onAttendanceChanged(copyDemoAttendance(defaults));
+    PlatformBridge.saveAttendance(jsonEncode(defaults));
+  }
+
+  void _jumpTo(int view) {
+    setState(() => _view = view);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final anchor = switch (view) {
+        1 => _gradesAnchor,
+        2 => _plannerAnchor,
+        _ => _timetableAnchor,
+      };
+      final target = anchor.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeInOutCubic,
+          alignment: .08,
+        );
+      }
+    });
+  }
+
+  Future<void> _loadTasks() async {
+    final encoded = await PlatformBridge.loadStudyTasks();
+    List<_StudyTask> loaded = <_StudyTask>[];
+    if (encoded != null) {
+      try {
+        loaded = (jsonDecode(encoded) as List<dynamic>)
+            .map(
+              (value) =>
+                  _StudyTask.fromJson(Map<String, dynamic>.from(value as Map)),
+            )
+            .toList();
+      } catch (_) {
+        loaded = <_StudyTask>[];
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _tasks = loaded;
+      _tasksLoading = false;
+    });
+  }
+
+  Future<void> _persistTasks() async {
+    await PlatformBridge.saveStudyTasks(
+      jsonEncode(_tasks.map((task) => task.toJson()).toList()),
+    );
+  }
+
+  Future<void> _addTask() async {
+    final task = await showModalBottomSheet<_StudyTask>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: _cream,
+      builder: (_) => const _AddStudyTaskSheet(),
+    );
+    if (task == null || !mounted) return;
+    setState(() => _tasks = [..._tasks, task]);
+    await _persistTasks();
+  }
+
+  void _toggleTask(_StudyTask task, bool? checked) {
+    setState(() {
+      _tasks = _tasks
+          .map(
+            (item) => item.id == task.id
+                ? item.copyWith(isDone: checked ?? false)
+                : item,
+          )
+          .toList();
+    });
+    _persistTasks();
+  }
+
+  void _deleteTask(_StudyTask task) {
+    setState(() => _tasks.removeWhere((item) => item.id == task.id));
+    _persistTasks();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final classes = demoWeeklySchedule[_day] ?? const <DemoClass>[];
+    final sortedTasks = _tasks.toList()
+      ..sort((a, b) {
+        if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
+        return a.dueDate.compareTo(b.dueDate);
+      });
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
+          child: SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(
+                value: 0,
+                label: Text('Timetable'),
+                icon: Icon(Icons.calendar_month_outlined),
+              ),
+              ButtonSegment(
+                value: 1,
+                label: Text('Grades'),
+                icon: Icon(Icons.bar_chart_rounded),
+              ),
+              ButtonSegment(
+                value: 2,
+                label: Text('Planner'),
+                icon: Icon(Icons.checklist_rounded),
+              ),
+            ],
+            selected: {_view},
+            onSelectionChanged: (selection) => _jumpTo(selection.first),
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              textStyle: WidgetStatePropertyAll(
+                TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
+            children: [
+              KeyedSubtree(
+                key: _timetableAnchor,
+                child: const _PanelTitle(title: 'Weekly timetable'),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Sample Semester 3 schedule · fictional demo data',
+                style: TextStyle(color: _muted, fontSize: 11),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 38,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children:
+                      const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                          .map(
+                            (day) => Padding(
+                              padding: EdgeInsets.only(right: 7),
+                              child: ChoiceChip(
+                                label: Text(day),
+                                selected: _day == day,
+                                onSelected: (_) => setState(() => _day = day),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                ),
+              ),
+              const SizedBox(height: 7),
+              if (classes.isEmpty)
+                const _NoticePanel(
+                  icon: Icons.event_available_outlined,
+                  color: _lilac,
+                  title: 'No sample classes',
+                  body: 'There are no demo sessions listed for this day.',
+                )
+              else
+                ...classes.map((item) => _SampleClassTile(item: item)),
+              const SizedBox(height: 22),
+              KeyedSubtree(
+                key: _gradesAnchor,
+                child: const _PanelTitle(
+                  title: 'Current courses · sample grades',
+                ),
+              ),
+              const SizedBox(height: 8),
+              _InfoPanel(rows: _courses),
+              const SizedBox(height: 21),
+              const _PanelTitle(title: 'Upcoming academic dates'),
+              const SizedBox(height: 8),
+              const _InfoPanel(
+                rows: [
+                  ('18 Jan 2027', 'Mid-term assessment · sample'),
+                  ('12 Apr 2027', 'End-term assessment · sample'),
+                  ('30 Apr 2027', 'Semester closes · sample'),
+                ],
+              ),
+              const SizedBox(height: 22),
+              KeyedSubtree(
+                key: _plannerAnchor,
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: _PanelTitle(title: 'My study planner'),
+                    ),
+                    TextButton.icon(
+                      onPressed: _tasksLoading ? null : _addTask,
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: const Text('Add task'),
+                    ),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 2, bottom: 8),
+                child: Text(
+                  'Private to this device · saved locally',
+                  style: TextStyle(color: _muted, fontSize: 11),
+                ),
+              ),
+              if (!_tasksLoading && _tasks.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    '${_tasks.where((task) => !task.isDone).length} remaining · ${_tasks.where((task) => task.isDone).length} completed',
+                    style: const TextStyle(
+                      color: _ink,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              if (_tasksLoading)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              else if (_tasks.isEmpty)
+                _NoticePanel(
+                  icon: Icons.checklist_rounded,
+                  color: _lilac,
+                  title: 'Make a plan that fits your week',
+                  body: 'Add an assignment, revision session or reminder. Check it off when it is done.',
+                )
+              else
+                ...sortedTasks.map(
+                  (task) => _StudyTaskTile(
+                    key: ValueKey(task.id),
+                    task: task,
+                    onChanged: (checked) => _toggleTask(task, checked),
+                    onDelete: () => _deleteTask(task),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              const _NoticePanel(
+                icon: Icons.info_outline_rounded,
+                color: _peach,
+                title: 'Fictional academic record',
+                body: 'This timetable and these grades are examples for the concept. They are not linked to university systems or a real student.',
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StudyTask {
+  const _StudyTask({
+    required this.id,
+    required this.title,
+    required this.course,
+    required this.dueDate,
+    this.isDone = false,
+  });
+
+  final String id;
+  final String title;
+  final String course;
+  final DateTime dueDate;
+  final bool isDone;
+
+  _StudyTask copyWith({bool? isDone}) => _StudyTask(
+    id: id,
+    title: title,
+    course: course,
+    dueDate: dueDate,
+    isDone: isDone ?? this.isDone,
+  );
+
+  Map<String, Object> toJson() => <String, Object>{
+    'id': id,
+    'title': title,
+    'course': course,
+    'dueDate': dueDate.toIso8601String(),
+    'isDone': isDone,
+  };
+
+  factory _StudyTask.fromJson(Map<String, dynamic> json) => _StudyTask(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    course: json['course'] as String,
+    dueDate: DateTime.parse(json['dueDate'] as String),
+    isDone: json['isDone'] as bool? ?? false,
+  );
+}
+
+class _AddStudyTaskSheet extends StatefulWidget {
+  const _AddStudyTaskSheet();
+
+  @override
+  State<_AddStudyTaskSheet> createState() => _AddStudyTaskSheetState();
+}
+
+class _AddStudyTaskSheetState extends State<_AddStudyTaskSheet> {
+  final _titleController = TextEditingController();
+  String _course = 'Data Structures';
+  DateTime _dueDate = DateTime.now().add(const Duration(days: 3));
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chooseDate() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _dueDate.isBefore(now) ? now : _dueDate,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 3),
+      builder: (context, child) => Theme(
+        data: Theme.of(context)
+            .copyWith(colorScheme: const ColorScheme.light(primary: _ink)),
+        child: child!,
+      ),
+    );
+    if (selected != null) setState(() => _dueDate = selected);
+  }
+
+  void _save() {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) return;
+    Navigator.of(context).pop(
+      _StudyTask(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title,
+        course: _course,
+        dueDate: _dueDate,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dateLabel =
+        '${_dueDate.day} ${_monthName(_dueDate.month)} ${_dueDate.year}';
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Add a study task',
+              style: TextStyle(
+                color: _ink,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _titleController,
+              autofocus: true,
+              maxLength: 80,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'What do you need to do?',
+                hintText: 'e.g. Finish lab report',
+              ),
+            ),
+            const SizedBox(height: 4),
+            DropdownButtonFormField<String>(
+              initialValue: _course,
+              decoration: const InputDecoration(labelText: 'Subject'),
+              items: _AcademicsPageState._courses
+                  .map(
+                    (course) => DropdownMenuItem(
+                      value: course.$1,
+                      child: Text(course.$1),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) => setState(() => _course = value ?? _course),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _chooseDate,
+              icon: const Icon(Icons.event_outlined),
+              label: Text('Due $dateLabel'),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _save,
+                child: const Text('Save task on this device'),
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Center(
+              child: Text(
+                'This planner is private to this demo installation.',
+                style: TextStyle(color: _muted, fontSize: 10),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StudyTaskTile extends StatelessWidget {
+  const _StudyTaskTile({
+    super.key,
+    required this.task,
+    required this.onChanged,
+    required this.onDelete,
+  });
+  final _StudyTask task;
+  final ValueChanged<bool?> onChanged;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      children: [
+        Checkbox(value: task.isDone, onChanged: onChanged, activeColor: _ink),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  task.title,
+                  style: TextStyle(
+                    color: task.isDone ? _muted : _ink,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    decoration: task.isDone ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${task.course} · Due ${task.dueDate.day} ${_monthName(task.dueDate.month)}',
+                  style: const TextStyle(color: _muted, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Delete task',
+          onPressed: onDelete,
+          icon: const Icon(Icons.close_rounded, size: 18, color: _muted),
+        ),
+      ],
+    ),
+  );
+}
+
+String _monthName(int month) => const [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+][month - 1];
+
+class _SampleClassTile extends StatelessWidget {
+  const _SampleClassTile({required this.item});
+  final DemoClass item;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 13),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Color(0xFFD9DFD4))),
+    ),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 78,
+          child: Text(
+            item.time,
+            style: const TextStyle(
+              color: Color(0xFF183D35),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.title,
+                style: const TextStyle(
+                  color: Color(0xFF183D35),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                item.location,
+                style: const TextStyle(color: Color(0xFF65756B), fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 void _showReceiptDetails(
@@ -775,3 +1413,4 @@ class _FeeMiniValue extends StatelessWidget {
     ],
   );
 }
+

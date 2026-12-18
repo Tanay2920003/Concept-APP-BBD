@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import android.net.Uri
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -26,6 +25,8 @@ class MainActivity : FlutterActivity() {
     private val channelName = "bbdu_one/native"
     private val preferenceName = "bbdu_one_preferences"
     private val savedKey = "saved_item_ids"
+    private val studyTasksKey = "study_tasks_json"
+    private val attendanceKey = "attendance_json"
     private val locationPermissionRequestCode = 7324
     private val locationManager by lazy {
         getSystemService(LOCATION_SERVICE) as LocationManager
@@ -70,13 +71,37 @@ class MainActivity : FlutterActivity() {
                             .apply()
                         result.success(null)
                     }
-                    "openUrl" -> openExternal(call.argument<String>("url"), Intent.ACTION_VIEW, result)
-                    "openNavigation" -> openNavigation(call.arguments as? Map<*, *>, result)
+                    "loadStudyTasks" -> {
+                        result.success(
+                            getSharedPreferences(preferenceName, MODE_PRIVATE)
+                                .getString(studyTasksKey, null),
+                        )
+                    }
+                    "saveStudyTasks" -> {
+                        val tasks = call.argument<String>("tasks") ?: "[]"
+                        getSharedPreferences(preferenceName, MODE_PRIVATE)
+                            .edit()
+                            .putString(studyTasksKey, tasks)
+                            .apply()
+                        result.success(null)
+                    }
+                    "loadAttendance" -> {
+                        result.success(
+                            getSharedPreferences(preferenceName, MODE_PRIVATE)
+                                .getString(attendanceKey, null),
+                        )
+                    }
+                    "saveAttendance" -> {
+                        val attendance = call.argument<String>("attendance") ?: "{}"
+                        getSharedPreferences(preferenceName, MODE_PRIVATE)
+                            .edit()
+                            .putString(attendanceKey, attendance)
+                            .apply()
+                        result.success(null)
+                    }
                     "exportReceipt" -> exportReceipt(call.arguments as? Map<*, *>, result)
                     "requestLocationPermission" -> requestLocationPermission(result)
                     "getCurrentLocation" -> getCurrentLocation(result)
-                    "callNumber" -> openExternal(call.argument<String>("phone")?.let { "tel:$it" }, Intent.ACTION_DIAL, result)
-                    "emailAddress" -> openExternal(call.argument<String>("email")?.let { "mailto:$it" }, Intent.ACTION_SENDTO, result)
                     else -> result.notImplemented()
                 }
             }
@@ -239,44 +264,6 @@ class MainActivity : FlutterActivity() {
         "longitude" to location.longitude,
         "accuracy" to location.accuracy.toDouble(),
     )
-
-    private fun openExternal(value: String?, action: String, result: MethodChannel.Result) {
-        if (value.isNullOrBlank()) {
-            result.error("invalid_uri", "A link or address is required.", null)
-            return
-        }
-        try {
-            startActivity(Intent(action, Uri.parse(value)))
-            result.success(null)
-        } catch (error: Exception) {
-            result.error("open_failed", "No app can open this link.", error.message)
-        }
-    }
-
-    private fun openNavigation(arguments: Map<*, *>?, result: MethodChannel.Result) {
-        val latitude = arguments?.get("latitude")?.toString()?.toDoubleOrNull()
-        val longitude = arguments?.get("longitude")?.toString()?.toDoubleOrNull()
-        if (latitude == null || longitude == null) {
-            result.error("invalid_location", "A destination coordinate is required.", null)
-            return
-        }
-
-        val navigation = Intent(
-            Intent.ACTION_VIEW,
-            Uri.parse("google.navigation:q=$latitude,$longitude&mode=w"),
-        )
-        try {
-            startActivity(navigation)
-            result.success(null)
-        } catch (_: Exception) {
-            val url = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
-                .appendQueryParameter("api", "1")
-                .appendQueryParameter("destination", "$latitude,$longitude")
-                .appendQueryParameter("travelmode", "walking")
-                .build()
-            openExternal(url.toString(), Intent.ACTION_VIEW, result)
-        }
-    }
 
     private fun exportReceipt(arguments: Map<*, *>?, result: MethodChannel.Result) {
         val receiptId = arguments?.get("receiptId")?.toString().orEmpty()

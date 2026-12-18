@@ -1,40 +1,92 @@
-# BBDU One
+# BBDU Campus
 
-BBDU One is a Flutter campus companion concept for Babu Banarasi Das University. Its program, service, notice, campus and student journeys stay inside the app. Public information can refresh in-app; private university systems are represented with clearly marked demo screens until an authorized connection exists.
+**An independent, unofficial Flutter concept for a student campus companion.**
 
-## What is inside
+This is a portfolio/demo project about Babu Banarasi Das University (BBDU). It is **not affiliated with, approved by, sponsored by, or an official product of BBDU**. It uses the university name only to identify the subject of the concept. No official BBDU logo or seal is included.
 
-- Home with a searchable shortcut area and latest notices fetched from BBDU's public notices page. Pull to refresh; a bundled snapshot remains available offline.
-- Explore with 44 curated programs, level and school filters, in-app program summaries and a local interest draft. Published fee details are included where available.
-- Campus guide with 12 tagged places, 14 listed communities, library information, a pan-and-zoom OpenStreetMap view, 2D/3D markers, device location and an animated in-app route preview.
-- Student hub with 24 university resources grouped by admissions, academics, exams, library, campus, support, careers and community. Each opens an in-app workspace.
-- Fictional student profile and fee ledger, two sample receipts, receipt PDF export and Android share/print. The demo never takes a payment.
-- Search across programs, services, places, communities and current notices; save items on the device. Public notice text is previewed in-app when available.
-- Custom SVG navigation and map icons, animated tab transitions, and Android location and sample receipt file support.
+The code and original project assets are free for anyone to use, change, and build on under the [MIT License](LICENSE). Details about university marks and public-site material are in [Use, ownership, and independence](#use-ownership-and-independence).
 
-The current visual direction is an editorial campus journal: botanical green, chalk, citron accents, expressive serif headlines, campus photography and lightweight lists. Public material on the university homepage also supplies campus facts shown in the app.
+## Screenshots
 
-## Run on Android
+These are screenshots of the Flutter app running in an Android emulator.
 
-From the project folder:
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Home screen with campus feature and latest notices" width="240" />
+  <img src="docs/screenshots/academics.png" alt="Program search and academic filters" width="240" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/campus.png" alt="Campus guide with in-app map and places" width="240" />
+  <img src="docs/screenshots/student.png" alt="Fictional student profile and campus tools" width="240" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/study-planner.png" alt="Local study planner with a sample task" width="240" />
+</p>
 
-    flutter pub get
-    flutter run
+## What you can do
 
-Build a debug APK:
+- **Explore programs:** search 44 sample catalog entries, filter by study level or school, read summaries, and save programs.
+- **Find campus places:** browse places and student communities, view the in-app OpenStreetMap guide, and preview an approximate route.
+- **Read updates:** refresh public BBDU notices inside the app. A bundled snapshot is available if the notice feed cannot load.
+- **Use student tools:** view a clearly labeled fictional profile, weekly timetable, sample grades, fee ledger, two sample receipts, and academic dates. Student shortcuts open the related timetable, grades, or planner section. Add study tasks with subjects and due dates, check them off, and keep them saved locally on the device. Sample receipts can be exported as PDFs.
+- **Search and save:** search programs, services, places, communities, and notices; saved items stay on the device.
+- **Stay in the app:** primary screens and previews are in-app. No sign-in, real payment, or university account connection is provided.
 
-    flutter build apk --debug
+## Quick start (Android)
 
-The debug APK is at build/app/outputs/flutter-apk/app-debug.apk.
+### You will need
 
-## Data and trust
+- The [Flutter SDK](https://docs.flutter.dev/get-started/install)
+- [Android Studio](https://developer.android.com/studio) with the Android SDK and an emulator, or an Android phone with USB debugging enabled
+- Git, if you are cloning the project
 
-Notice refresh reads the public HTML at [bbdu.ac.in/category/notices](https://bbdu.ac.in/category/notices). It does not use a private API or login. The parser depends on the public page's markup, so if BBDU changes the page structure the app keeps its saved snapshot and can retry on refresh.
+Check your setup from a terminal:
 
-Program titles are a curated public-page catalog. The [BBA Marketing page](https://bbdu.ac.in/school-of-management/programs/bba-in-marketing) publishes ₹60,250 per semester and the [BCA page](https://bbdu.ac.in/school-of-computer-applications/soca-programs/bachelor-in-computer-applications) publishes ₹45,250 per semester. Confirm current amounts, eligibility and dates in BBDU's [2026–27 fee brochure](https://admin.bbdu.ac.in/siteadmin/wp-content/uploads/2026/06/BBD-University-Fee-Brochure-2026-27.pdf) and official course pages before making decisions.
+```bash
+flutter doctor
+```
 
-The student name, enrollment number, fee amounts, due date, results and receipt records are fictional. The app does not connect to student records, process payments, or collect university credentials. Forms and interest actions are local concept drafts and are not submitted. No page or navigation action launches an external website or maps app; secure university systems need an authorized BBDU integration before they can provide live records or submissions.
+Fix any Android toolchain issues it reports, then open a terminal in this project folder and run:
 
-The campus pins are approximate guide locations, not an official surveyed campus map. OpenStreetMap contributors are credited on the map. Exact building coordinates, accessible routes and indoor navigation would need an approved university source.
+```bash
+flutter pub get
+flutter devices
+flutter run
+```
 
-See [the product plan](docs/product_plan.md) for the crawl scope, feature details, sources and limitations.
+If you use Android Studio, start a virtual device from **Device Manager** before `flutter run`. To build a debug APK instead:
+
+```bash
+flutter build apk --debug
+```
+
+The debug APK will be created at `build/app/outputs/flutter-apk/app-debug.apk`. A ready-to-install Android demo APK is included at [`release/BBDU-Campus-Concept.apk`](release/BBDU-Campus-Concept.apk). Install it with Android's package installer, or use `adb install -r release/BBDU-Campus-Concept.apk`.
+
+To rebuild that release APK from source:
+
+```bash
+flutter build apk --release
+```
+
+Then copy `build/app/outputs/flutter-apk/app-release.apk` to `release/BBDU-Campus-Concept.apk`. This concept build is signed with Flutter's default debug key for convenient local installation; it is not signed for Play Store publication. Create and configure your own private release signing key before distributing a production app.
+
+## Demo data and network use
+
+The student name, ID, attendance, grades, balances, dates, and receipts are fictional. The app does not connect to student accounts, collect university credentials, or process payments. Forms and interest actions are local concept interactions; they are not sent to BBDU.
+
+The app can use an internet connection to refresh public notices and load OpenStreetMap tiles. Those views stay inside the app; the app has no browser, phone, email, or external maps launch actions. Exporting a sample receipt uses Android's native share sheet only when you choose that action. Campus locations and routes are approximate and are not an official surveyed map.
+
+Program and university information is a concept snapshot and may become outdated. Check current requirements, dates, and fees with BBDU before relying on them.
+
+## Use, ownership, and independence
+
+This is an **unofficial concept**. It is not made, maintained, or endorsed by BBDU, and it must not be presented as the university's official app. The student profile and payment records are fictional. The campus and student photographs are concept imagery, not proof of a university facility or a real student.
+
+The source code and original project-created assets are released under the MIT License. You may copy, modify, redistribute, or build on them, including for commercial projects. Keep the MIT copyright and license notice when redistributing source code.
+
+The MIT License does **not** grant rights to BBDU's name, trademarks, logo, website text, notices, or other third-party material. Those remain with their respective owners. Do not use official marks or copied materials in a way that suggests BBDU approved or sponsors your project; get permission for any third-party material you plan to reuse.
+
+An unofficial-project disclaimer can reduce confusion, but **it cannot guarantee that no rights holder will object or take legal action**. Indian law addresses registered-mark use and passing off under the [Trade Marks Act](https://ipindia.gov.in/tm-act-1999), and reproduction or adaptation rights under the [Copyright Act](https://ipindia.gov.in/acts/copyright-act-1957/section-14-5). This README is not legal advice. For a public or commercial release, have the branding and included material reviewed by a qualified Indian IP lawyer.
+
+## More detail
+
+See the [product plan](docs/product_plan.md) for the research scope, feature notes, and known limitations.

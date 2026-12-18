@@ -54,6 +54,8 @@ The app uses this research to build internal concept pages. It does not launch t
 - Persistent DEMO and fictional-data labels. Actual payments are never simulated.
 - No real marks, attendance, identity, balances or student records are presented.
 - Results, application interest and grievance drafts are illustrative and local; no submission is sent.
+- Student shortcuts open matching sections: timetable, grades or planner in Academics; fees and receipts in the fee ledger.
+- Study planner supports locally saved tasks with a subject, due date, completion toggle and delete action.
 
 ### Saved items
 
@@ -74,10 +76,11 @@ The app uses this research to build internal concept pages. It does not launch t
 ### Current Flutter build
 
 - Flutter and Material 3 Android app.
-- Four-tab navigation: Home, Explore, Campus and Student hub, with smooth PageView tab transitions and custom SVG icons.
+- Four-tab navigation: Home, Explore, Campus and Student hub, with smooth PageView tab transitions and custom SVG icons; student Academics has its own Timetable, Grades and Planner switcher.
 - Search, course filters, detail sheets, save controls, public notice refresh and offline fallback.
 - Interactive map, approximate place markers, location permission and animated in-app walking-route preview.
 - Native Android receipt PDF creation and share sheet.
+- On-device study task storage through Android preferences; task details do not leave the installation.
 - Original campus hero art and app concept image under assets/images/.
 
 ### Limits and next steps

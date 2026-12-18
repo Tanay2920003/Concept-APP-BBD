@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -6,6 +8,7 @@ import 'data/demo_student.dart';
 import 'screens/campus_map_screen.dart';
 import 'screens/demo_student_center.dart';
 import 'screens/in_app_workspace.dart';
+import 'screens/settings_screen.dart';
 import 'services/bbdu_public_site.dart';
 import 'services/platform_bridge.dart';
 
@@ -39,7 +42,11 @@ class _BbduOneAppState extends State<BbduOneApp> {
   int _tab = 0;
   Set<String> _saved = <String>{};
   bool _savedChanged = false;
+  bool _attendanceChanged = false;
   List<AppEntry> _latestNotices = notices;
+  Map<String, List<int>> _attendance = copyDemoAttendance(
+    demoAttendanceDefaults,
+  );
   String _noticeSourceLabel = 'Saved snapshot · pull to refresh';
   bool _isRefreshingNotices = false;
 
@@ -48,6 +55,7 @@ class _BbduOneAppState extends State<BbduOneApp> {
     super.initState();
     _pageController = PageController();
     _readSaved();
+    _readAttendance();
     _refreshLatestNotices();
   }
 
@@ -116,6 +124,50 @@ class _BbduOneAppState extends State<BbduOneApp> {
     final ids = await PlatformBridge.loadSavedIds();
     if (!mounted || _savedChanged) return;
     setState(() => _saved = ids.toSet());
+  }
+
+  Future<void> _readAttendance() async {
+    final encoded = await PlatformBridge.loadAttendance();
+    if (encoded == null) return;
+    try {
+      final decoded = Map<String, dynamic>.from(jsonDecode(encoded) as Map);
+      final records = <String, List<int>>{};
+      for (final entry in decoded.entries) {
+        final value = entry.value;
+        if (value is List && value.length >= 2 && value[0] is num && value[1] is num) {
+          records[entry.key] = <int>[(value[0] as num).toInt(), (value[1] as num).toInt()];
+        }
+      }
+      if (!mounted || _attendanceChanged || records.isEmpty) return;
+      setState(() => _attendance = records);
+    } catch (_) {
+      // Keep the built-in fictional attendance example if local data is invalid.
+    }
+  }
+
+  void _updateAttendance(Map<String, List<int>> attendance) {
+    setState(() {
+      _attendanceChanged = true;
+      _attendance = copyDemoAttendance(attendance);
+    });
+    PlatformBridge.saveAttendance(jsonEncode(_attendance));
+  }
+
+  void _clearSavedItems() {
+    setState(() {
+      _savedChanged = true;
+      _saved.clear();
+    });
+    PlatformBridge.saveIds(_saved);
+  }
+
+  void _resetStudentTools() {
+    setState(() {
+      _attendanceChanged = true;
+      _attendance = copyDemoAttendance(demoAttendanceDefaults);
+    });
+    PlatformBridge.saveAttendance(jsonEncode(_attendance));
+    PlatformBridge.saveStudyTasks('[]');
   }
 
   void _toggleSaved(AppEntry entry) {
@@ -243,7 +295,11 @@ class _BbduOneAppState extends State<BbduOneApp> {
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 360),
         pageBuilder: (_, animation, secondaryAnimation) =>
-            DemoStudentCenterScreen(initialSection: initialSection),
+            DemoStudentCenterScreen(
+              initialSection: initialSection,
+              attendance: _attendance,
+              onAttendanceChanged: _updateAttendance,
+            ),
         transitionsBuilder: (_, animation, secondaryAnimation, child) =>
             FadeTransition(
               opacity: CurvedAnimation(
@@ -252,6 +308,18 @@ class _BbduOneAppState extends State<BbduOneApp> {
               ),
               child: child,
             ),
+      ),
+    );
+  }
+
+  void _openSettings() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          savedCount: _saved.length,
+          onClearSaved: _clearSavedItems,
+          onResetStudentTools: _resetStudentTools,
+        ),
       ),
     );
   }
@@ -366,7 +434,7 @@ class _BbduOneAppState extends State<BbduOneApp> {
     );
 
     return MaterialApp(
-      title: 'BBDU One',
+      title: 'BBDU Campus Concept',
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigatorKey,
       theme: theme,
@@ -384,6 +452,7 @@ class _BbduOneAppState extends State<BbduOneApp> {
                 onSearch: _showSearch,
                 onSaved: _showSaved,
                 savedCount: _saved.length,
+                attendancePercent: attendancePercentage(_attendance),
                 onOpenStudentCenter: _openStudentCenter,
                 onRefresh: () =>
                     _refreshLatestNotices(showFailureMessage: true),
@@ -410,6 +479,8 @@ class _BbduOneAppState extends State<BbduOneApp> {
                 onToggleSaved: _toggleSaved,
                 savedIds: _saved,
                 onOpenStudentCenter: _openStudentCenter,
+                attendancePercent: attendancePercentage(_attendance),
+                onOpenSettings: _openSettings,
               ),
             ],
           ),
@@ -529,6 +600,7 @@ class HomeScreen extends StatelessWidget {
     required this.onSearch,
     required this.onSaved,
     required this.savedCount,
+    required this.attendancePercent,
     required this.onOpenStudentCenter,
     required this.onRefresh,
     required this.latestNotices,
@@ -542,6 +614,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onSaved;
   final int savedCount;
+  final int attendancePercent;
   final ValueChanged<int> onOpenStudentCenter;
   final Future<void> Function() onRefresh;
   final List<AppEntry> latestNotices;
@@ -552,12 +625,20 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final todayClasses =
+        demoWeeklySchedule[demoWeekdayFor(now)] ?? const <DemoClass>[];
+    final greeting = switch (now.hour) {
+      < 12 => 'Good morning',
+      < 17 => 'Good afternoon',
+      _ => 'Good evening',
+    };
     return RefreshIndicator(
       onRefresh: onRefresh,
       color: _plum,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 26),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
           Row(
             children: [
@@ -576,16 +657,17 @@ class HomeScreen extends StatelessWidget {
               Container(width: 1, height: 28, color: _line),
               const SizedBox(width: 12),
               const Text(
-                'C A M P U S',
+                'CAMPUS CONCEPT',
                 style: TextStyle(
                   color: _ink,
-                  fontSize: 10,
+                  fontSize: 9,
                   fontWeight: FontWeight.w700,
+                  letterSpacing: 1.15,
                 ),
               ),
               const Spacer(),
               IconButton(
-                tooltip: 'Search BBDU One',
+                tooltip: 'Search the concept',
                 onPressed: onSearch,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.search_rounded, color: _ink, size: 22),
@@ -607,73 +689,293 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 13),
-          const Text(
-            'Good morning, Aarav',
-            style: TextStyle(
-              color: _ink,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 9),
-          const Text(
-            'Find your rhythm\non campus.',
-            style: TextStyle(
-              color: _plum,
-              fontFamily: 'serif',
-              fontSize: 38,
-              height: .98,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -1.15,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(width: 120, height: 5, color: _coral),
-          ),
-          const SizedBox(height: 20),
-          _CampusHero(onTap: () => onTab(2)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 18),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: _HomeActionTile(
-                  label: 'Explore',
-                  selected: true,
-                  onTap: () => onTab(1),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'YOUR STUDENT DAY',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 9,
+                        letterSpacing: 1.35,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '$greeting, ${demoStudent.name.split(' ').first}.',
+                      style: const TextStyle(
+                        color: _plum,
+                        fontFamily: 'serif',
+                        fontSize: 27,
+                        height: 1.08,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${demoStudent.program} · ${demoStudent.semester} · SAMPLE DATA',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: _muted, fontSize: 10),
+                    ),
+                  ],
                 ),
               ),
-              Container(width: 1, height: 35, color: _line),
-              Expanded(
-                child: _HomeActionTile(
-                  label: 'Fees',
-                  onTap: () => onOpenStudentCenter(1),
+              const SizedBox(width: 10),
+              Semantics(
+                button: true,
+                label: 'Open fictional student profile',
+                child: InkWell(
+                  onTap: () => onOpenStudentCenter(0),
+                  borderRadius: BorderRadius.circular(30),
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _line, width: 2),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/images/student-demo-avatar.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
-              ),
-              Container(width: 1, height: 35, color: _line),
-              Expanded(
-                child: _HomeActionTile(label: 'Campus', onTap: () => onTab(2)),
               ),
             ],
           ),
-          const SizedBox(height: 23),
+          const SizedBox(height: 17),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: _line),
+                bottom: BorderSide(color: _line),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _DashboardMetric(
+                    label: 'Attendance · sample',
+                    value: '$attendancePercent%',
+                  ),
+                ),
+                Container(width: 1, height: 34, color: _line),
+                Expanded(
+                  child: _DashboardMetric(label: 'SGPA', value: '8.45'),
+                ),
+                Container(width: 1, height: 34, color: _line),
+                Expanded(
+                  child: _DashboardMetric(
+                    label: 'Today',
+                    value:
+                        '${todayClasses.length} ${todayClasses.length == 1 ? 'class' : 'classes'}',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               const Expanded(
-                child: Text(
-                  'On your radar',
-                  style: TextStyle(
-                    color: _ink,
-                    fontFamily: 'serif',
-                    fontSize: 25,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -.35,
+                child: _EditorialHeading(title: 'Today’s classes'),
+              ),
+              TextButton(
+                onPressed: () => onOpenStudentCenter(1),
+                child: const Text('TIMETABLE'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (todayClasses.isNotEmpty)
+            Material(
+              color: _plum,
+              child: InkWell(
+                onTap: () => onOpenStudentCenter(1),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'FIRST CLASS TODAY · SAMPLE SCHEDULE',
+                        style: TextStyle(
+                          color: _coral,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        todayClasses.first.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'serif',
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${todayClasses.first.time}  ·  ${todayClasses.first.location}',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Row(
+                        children: [
+                          Text(
+                            'OPEN MY DAY',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: .9,
+                            ),
+                          ),
+                          SizedBox(width: 7),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            color: _coral,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: _mint,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Text(
+                'No sample classes today. Your planner and campus tools are ready when you need them.',
+                style: TextStyle(color: _ink, fontSize: 12, height: 1.4),
+              ),
+            ),
+          ...todayClasses
+              .skip(1)
+              .take(2)
+              .map(
+                (item) => _SampleClassRow(
+                  time: item.time.split('–').first,
+                  title: item.title,
+                  location: '${item.location} · Sample',
+                  onTap: () => onOpenStudentCenter(1),
+                ),
+              ),
+          const SizedBox(height: 17),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(child: _EditorialHeading(title: 'Fee snapshot')),
+              TextButton(
+                onPressed: () => onOpenStudentCenter(2),
+                child: const Text('VIEW DETAILS'),
+              ),
+            ],
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: _line),
+                bottom: BorderSide(color: _line),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'SAMPLE BALANCE DUE',
+                        style: TextStyle(
+                          color: _muted,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .8,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        formatRupees(demoStudent.balanceDue),
+                        style: const TextStyle(
+                          color: _plum,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'Sample due date · ${demoStudent.dueDate}',
+                        style: const TextStyle(color: _muted, fontSize: 10),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_rounded, color: _plum, size: 20),
+              ],
+            ),
+          ),
+          const SizedBox(height: 15),
+          const Text(
+            'YOUR SHORTCUTS',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              _StudentQuickLink(
+                icon: Icons.event_note_outlined,
+                label: 'Classes',
+                onTap: () => onOpenStudentCenter(1),
+              ),
+              _StudentQuickLink(
+                icon: Icons.receipt_long_outlined,
+                label: 'Fees',
+                onTap: () => onOpenStudentCenter(2),
+              ),
+              _StudentQuickLink(
+                icon: Icons.grade_outlined,
+                label: 'Results',
+                onTap: () => onOpen(resources[5]),
+              ),
+              _StudentQuickLink(
+                icon: Icons.place_outlined,
+                label: 'Campus',
+                onTap: () => onTab(2),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(child: _EditorialHeading(title: 'On your radar')),
               TextButton(
                 onPressed: () => onOpen(resources[4]),
                 child: const Text('ALL UPDATES'),
@@ -707,7 +1009,8 @@ class HomeScreen extends StatelessWidget {
                 ),
           const SizedBox(height: 12),
           const Text(
-            'Public BBDU updates · student details are sample data.',
+            'Independent concept · not affiliated with BBDU. Student data is fictional.',
+            textAlign: TextAlign.center,
             style: TextStyle(color: _muted, fontSize: 10, height: 1.4),
           ),
         ],
@@ -716,103 +1019,139 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _CampusHero extends StatelessWidget {
-  const _CampusHero({required this.onTap});
-  final VoidCallback onTap;
+class _DashboardMetric extends StatelessWidget {
+  const _DashboardMetric({required this.label, required this.value});
+  final String label;
+  final String value;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: _plum,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: 224,
-              child: Image.asset(
-                'assets/images/campus_hero.png',
-                fit: BoxFit.cover,
-                alignment: const Alignment(.58, .45),
-              ),
-            ),
-            SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  const SizedBox(width: 15),
-                  const Expanded(
-                    child: Text(
-                      'T O D A Y  A T  B B D U',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    width: 54,
-                    height: 48,
-                    color: _coral,
-                    child: const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: _plum,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(
+        value,
+        style: const TextStyle(
+          color: _plum,
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
         ),
       ),
-    );
-  }
+      const SizedBox(height: 3),
+      Text(label, style: const TextStyle(color: _muted, fontSize: 9)),
+    ],
+  );
 }
 
-class _HomeActionTile extends StatelessWidget {
-  const _HomeActionTile({
-    required this.label,
-    required this.onTap,
-    this.selected = false,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final bool selected;
+class _EditorialHeading extends StatelessWidget {
+  const _EditorialHeading({required this.title});
+  final String title;
 
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
+  Widget build(BuildContext context) => Text(
+    title,
+    style: const TextStyle(
+      color: _ink,
+      fontFamily: 'serif',
+      fontSize: 23,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -.35,
+    ),
+  );
+}
+
+class _SampleClassRow extends StatelessWidget {
+  const _SampleClassRow({
+    required this.time,
+    required this.title,
+    required this.location,
+    required this.onTap,
+  });
+  final String time;
+  final String title;
+  final String location;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _line)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 54,
+            child: Text(
+              time,
+              style: const TextStyle(
+                color: _plum,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  location,
+                  style: const TextStyle(color: _muted, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: _muted, size: 18),
+        ],
+      ),
+    ),
+  );
+}
+
+class _StudentQuickLink extends StatelessWidget {
+  const _StudentQuickLink({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: InkWell(
       onTap: onTap,
-      child: SizedBox(
-        height: 58,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Icon(icon, color: _plum, size: 21),
+            const SizedBox(height: 5),
             Text(
               label,
               style: const TextStyle(
-                color: _plum,
-                fontFamily: 'serif',
-                fontSize: 20,
+                color: _ink,
+                fontSize: 10,
                 fontWeight: FontWeight.w700,
               ),
-            ),
-            const SizedBox(height: 5),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              width: selected ? 50 : 12,
-              height: 3,
-              color: selected ? _coral : Colors.transparent,
             ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _HomeNoticeTile extends StatelessWidget {
@@ -1659,11 +1998,15 @@ class HubScreen extends StatefulWidget {
     required this.onToggleSaved,
     required this.savedIds,
     required this.onOpenStudentCenter,
+    required this.attendancePercent,
+    required this.onOpenSettings,
   });
   final ValueChanged<AppEntry> onOpen;
   final ValueChanged<AppEntry> onToggleSaved;
   final Set<String> savedIds;
   final ValueChanged<int> onOpenStudentCenter;
+  final int attendancePercent;
+  final VoidCallback onOpenSettings;
 
   @override
   State<HubScreen> createState() => _HubScreenState();
@@ -1704,11 +2047,20 @@ class _HubScreenState extends State<HubScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 25),
       children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: widget.onOpenSettings,
+            icon: const Icon(Icons.settings_outlined, size: 17),
+            label: const Text('Settings'),
+          ),
+        ),
         _StudentSpaceHero(onTap: () => widget.onOpenStudentCenter(0)),
         const SizedBox(height: 14),
         _StudentOverview(
-          onFees: () => widget.onOpenStudentCenter(1),
-          onReceipts: () => widget.onOpenStudentCenter(1),
+          attendancePercent: widget.attendancePercent,
+          onFees: () => widget.onOpenStudentCenter(2),
+          onReceipts: () => widget.onOpenStudentCenter(2),
         ),
         const SizedBox(height: 19),
         const Text(
@@ -1727,30 +2079,30 @@ class _HubScreenState extends State<HubScreen> {
             _AcademicShortcut(
               icon: Icons.calendar_month_outlined,
               label: 'Timetable',
-              onTap: () => widget.onOpen(resources[3]),
+              onTap: () => widget.onOpenStudentCenter(1),
             ),
             const SizedBox(width: 8),
             _AcademicShortcut(
               icon: Icons.auto_stories_outlined,
               label: 'Subjects',
-              onTap: () => widget.onOpen(resources[0]),
+              onTap: () => widget.onOpenStudentCenter(3),
             ),
             const SizedBox(width: 8),
             _AcademicShortcut(
               icon: Icons.bar_chart_rounded,
               label: 'Grades',
-              onTap: () => widget.onOpen(resources[5]),
+              onTap: () => widget.onOpenStudentCenter(4),
             ),
             const SizedBox(width: 8),
             _AcademicShortcut(
-              icon: Icons.folder_open_rounded,
-              label: 'Resources',
-              onTap: () => widget.onOpen(resources[11]),
+              icon: Icons.checklist_rounded,
+              label: 'Planner',
+              onTap: () => widget.onOpenStudentCenter(5),
             ),
           ],
         ),
         const SizedBox(height: 15),
-        _AcademicsBanner(onTap: () => widget.onOpen(resources[3])),
+        _AcademicsBanner(onTap: () => widget.onOpenStudentCenter(5)),
         const SizedBox(height: 20),
         const Text(
           'Student services',
@@ -1959,9 +2311,14 @@ class _DemoAccountPill extends StatelessWidget {
 }
 
 class _StudentOverview extends StatelessWidget {
-  const _StudentOverview({required this.onFees, required this.onReceipts});
+  const _StudentOverview({
+    required this.onFees,
+    required this.onReceipts,
+    required this.attendancePercent,
+  });
   final VoidCallback onFees;
   final VoidCallback onReceipts;
+  final int attendancePercent;
 
   @override
   Widget build(BuildContext context) {
@@ -1980,7 +2337,7 @@ class _StudentOverview extends StatelessWidget {
               Expanded(
                 child: _StudentMetric(
                   label: 'Attendance',
-                  value: '92%',
+                  value: '$attendancePercent%',
                   icon: Icons.event_available_rounded,
                 ),
               ),
@@ -2157,7 +2514,7 @@ class _AcademicsBanner extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'YOUR ACADEMIC DAY',
+                      'PLAN YOUR WEEK',
                       style: TextStyle(
                         color: Color(0xFFC4E66B),
                         fontSize: 9,
@@ -2167,7 +2524,7 @@ class _AcademicsBanner extends StatelessWidget {
                     ),
                     SizedBox(height: 5),
                     Text(
-                      'Timetable & calendar',
+                      'Assignments & due dates',
                       style: TextStyle(
                         color: Colors.white,
                         fontFamily: 'serif',
@@ -2768,7 +3125,7 @@ void showEntryDetails(
                     : Icons.arrow_forward_rounded,
                 size: 18,
               ),
-              label: const Text('Open in BBDU One'),
+              label: const Text('View concept details'),
               style: FilledButton.styleFrom(
                 backgroundColor: _coral,
                 foregroundColor: _plum,

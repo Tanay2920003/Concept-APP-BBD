@@ -314,7 +314,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
           ],
           'Amounts in the student ledger are fictional examples.',
           actionLabel: 'View sample fees',
-          onAction: () => widget.onOpenStudentCenter(1),
+          onAction: () => widget.onOpenStudentCenter(2),
         );
       case 'service-downloads':
       case 'service-self-disclosure':
@@ -651,7 +651,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
         _primaryButton(
           label: 'Open fees & receipts',
           icon: Icons.receipt_long_rounded,
-          onPressed: () => widget.onOpenStudentCenter(1),
+          onPressed: () => widget.onOpenStudentCenter(2),
         ),
         const SizedBox(height: 9),
         const _Footnote(
