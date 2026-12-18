@@ -1,0 +1,20 @@
+name: bbdu_one
+description: A student focused Flutter companion for Babu Banarasi Das University.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.5.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/campus_hero.png
+    - assets/images/bbdu_one_concept.png
+    - assets/images/student-demo-avatar.png
+    - assets/icons/

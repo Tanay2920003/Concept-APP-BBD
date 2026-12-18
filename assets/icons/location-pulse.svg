@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" fill="none">
+  <circle cx="36" cy="36" r="33" fill="#6CA8FF" fill-opacity=".14"/>
+  <circle cx="36" cy="36" r="23" fill="#6CA8FF" fill-opacity=".22"/>
+  <circle cx="36" cy="36" r="13" fill="#fff"/>
+  <circle cx="36" cy="36" r="9" fill="#367FF5"/>
+  <path d="M36 18V10M36 62v-8M18 36h-8m52 0h-8M23.3 23.3l-5.7-5.7m36.8 36.8-5.7-5.7m0-25.4 5.7-5.7M17.6 54.4l5.7-5.7" stroke="#367FF5" stroke-width="2" stroke-linecap="round"/>
+</svg>
