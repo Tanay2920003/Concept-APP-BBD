@@ -11,25 +11,32 @@ The code and original project assets are free for anyone to use, change, and bui
 These are screenshots of the Flutter app running in an Android emulator.
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home screen with campus feature and latest notices" width="240" />
-  <img src="docs/screenshots/academics.png" alt="Program search and academic filters" width="240" />
+  <img src="docs/screenshots/home.png" alt="Home with the next class, attendance and tasks due" width="200" />
+  <img src="docs/screenshots/study-planner.png" alt="To-do list" width="200" />
+  <img src="docs/screenshots/student.png" alt="Student card and records" width="200" />
+  <img src="docs/screenshots/student-qr.png" alt="QR code made from the enrolment number" width="200" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/campus.png" alt="Campus guide with in-app map and places" width="240" />
-  <img src="docs/screenshots/student.png" alt="Fictional student profile and campus tools" width="240" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/study-planner.png" alt="Local study planner with a sample task" width="240" />
+  <img src="docs/screenshots/campus.png" alt="Campus guide with places and clubs" width="200" />
+  <img src="docs/screenshots/campus-map.png" alt="Campus map with pins" width="200" />
+  <img src="docs/screenshots/library.png" alt="Campus library with hours and borrowed books" width="200" />
+  <img src="docs/screenshots/academics.png" alt="Course search and filters" width="200" />
 </p>
 
 ## What you can do
 
-- **Explore programs:** search 44 sample catalog entries, filter by study level or school, read summaries, and save programs.
-- **Find campus places:** browse places and student communities, view the in-app OpenStreetMap guide, and preview an approximate route.
-- **Read updates:** refresh public BBDU notices inside the app. A bundled snapshot is available if the notice feed cannot load.
-- **Use student tools:** view a clearly labeled fictional profile, weekly timetable, sample grades, fee ledger, two sample receipts, and academic dates. Student shortcuts open the related timetable, grades, or planner section. Add study tasks with subjects and due dates, check them off, and keep them saved locally on the device. Sample receipts can be exported as PDFs.
-- **Search and save:** search programs, services, places, communities, and notices; saved items stay on the device.
-- **Stay in the app:** primary screens and previews are in-app. No sign-in, real payment, or university account connection is provided.
+- **See your day at a glance:** Home shows the current or next class, attendance, what is due soon, the fee balance and the latest university notices.
+- **Track attendance:** mark each class attended or missed, with undo. The app works out how many classes you need, or can miss, to stay at 75%.
+- **Keep a to-do list:** add tasks with a subject and due date and tick them off. It is the centre button in the bottom bar and is saved on the device.
+- **Use the campus library page:** check whether the library is open from its published hours, see sample borrowed books and add a return date to your to-do list.
+- **Show a student QR code:** each code is made from the student's own enrolment number. The app has one fictional student, and the code is not valid for entry.
+- **Find your way around:** browse 12 campus places and student clubs, and open the in-app OpenStreetMap view. Only places found on a public map have a pin.
+- **Open your records:** timetable, sample results, fees and receipts, which can be shared as PDFs.
+- **Explore courses:** search 44 sample catalogue entries and filter by level or school.
+- **Search and save:** search across courses, services, places, clubs and notices, and bookmark anything for later.
+- **Make it yours:** light, dark or automatic theme, four accent colours and a choice of start tab. Settings stay after a restart.
+
+Library, Courses and Settings are in the **More** pop-up in the bottom bar. There is no sign-in, real payment or university account connection.
 
 ## Quick start (Android)
 
@@ -69,11 +76,18 @@ flutter build apk --release
 
 Then copy `build/app/outputs/flutter-apk/app-release.apk` to `release/BBDU-Campus-Concept.apk`. This concept build is signed with Flutter's default debug key for convenient local installation; it is not signed for Play Store publication. Create and configure your own private release signing key before distributing a production app.
 
+To run the checks:
+
+```bash
+flutter analyze
+flutter test
+```
+
 ## Demo data and network use
 
-The student name, ID, attendance, grades, balances, dates, and receipts are fictional. The app does not connect to student accounts, collect university credentials, or process payments. Forms and interest actions are local concept interactions; they are not sent to BBDU.
+The student name, ID, QR code, attendance, grades, balances, dates, library loans, and receipts are fictional. The app does not connect to student accounts, collect university credentials, or process payments. Forms and interest actions are local concept interactions; they are not sent to BBDU.
 
-The app can use an internet connection to refresh public notices and load OpenStreetMap tiles. Those views stay inside the app; the app has no browser, phone, email, or external maps launch actions. Exporting a sample receipt uses Android's native share sheet only when you choose that action. Campus locations and routes are approximate and are not an official surveyed map.
+The app can use an internet connection to refresh public notices and load OpenStreetMap tiles. Those views stay inside the app; the app has no browser, phone, email, or external maps launch actions. Exporting a sample receipt uses Android's native share sheet only when you choose that action. Seven map pins use positions read from Google Maps, and three of them were also checked against OpenStreetMap. The library, gym, AI and robotics labs, student mall, transport and incubation centre could not be confirmed, so they have no pin. The route line shows direction, not a walking path, and this is not an official surveyed map.
 
 Program and university information is a concept snapshot and may become outdated. Check current requirements, dates, and fees with BBDU before relying on them.
 
