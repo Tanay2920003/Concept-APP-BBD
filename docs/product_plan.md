@@ -1,12 +1,12 @@
-# BBDU One — product plan
+# BBDU Campus: product plan
 
 ## Product direction
 
 Create a useful, welcoming companion for Babu Banarasi Das University. The app serves prospective students comparing programs, enrolled students reaching university services, and visitors finding campus facilities.
 
-The current design direction is an editorial campus journal using botanical green, chalk and citron accents, campus photography, expressive serif headlines and lightweight rows. Custom SVG navigation icons and animated tab movement support the student journeys, while public information stays clearly distinct from fictional demo records. User-facing journeys stay inside BBDU One.
+The design is made for students: friendly, colourful and quick to read. It uses a warm off-white background, a coral accent, deep teal for identity cards and soft coloured cards for each kind of information. Type is bold and rounded shapes are used throughout. Each subject keeps one colour wherever it appears, and a small face reflects how attendance is going. Light and dark themes and four accent colours are available. Public information stays clearly distinct from fictional demo records, and user-facing journeys stay inside the app.
 
-Home leads with campus photography, three practical shortcuts and a compact public notice feed. Student space surfaces a fictional profile, fee balance and academic shortcuts; Campus guide previews a route and opens the interactive in-app map.
+Home answers what a student needs next: the current or next class, attendance, work due, fees and notices. To-do is the raised centre button in the bottom bar. Library, Courses and Settings open from the More pop-up.
 
 ## Public-site research
 
@@ -18,44 +18,55 @@ The app uses this research to build internal concept pages. It does not launch t
 
 ### Home
 
-- Search programs, notices, campus places, student communities and services.
-- Open quick routes to programs, notices, examination results and the campus guide.
+- See the current or next class with its room and time, and the rest of today's classes.
+- See overall attendance with advice on which classes to attend, the next tasks due, the next exam and the fee balance.
+- Tick off a task in place, with undo.
+- Open shortcuts to the timetable, results, receipts and map.
 - Refresh the latest public notices from BBDU and see when the feed last updated.
-- Read a concise campus overview based on BBDU's public homepage.
-
-### Explore
-
-- Browse 44 curated course entries.
-- Filter by undergraduate, postgraduate or doctoral level and by school.
-- Open in-app details, save a course and save a local interest draft.
-- Show duration and eligibility summaries where available.
-- Show two program-specific fees published on their official course pages: BBA Marketing, ₹60,250 per semester; BCA, ₹45,250 per semester. The official current fee brochure and course pages remain authoritative.
+- Search programs, notices, campus places, student communities and services.
 
 ### Campus
 
 - Search 12 campus places and 14 communities listed in the reviewed student-community page.
-- Read the library information in a dedicated summary.
-- Use an OpenStreetMap view with pan, zoom, 2D/3D markers, approximate campus place pins and device location.
-- Preview an approximate route from the device position or campus centre without leaving the app.
-- Read map attribution and the approximate-pin caveat in the app.
+- Use an OpenStreetMap view with pan, zoom, 2D/3D markers and device location.
+- See seven pins for places found on a public map: the stadium, auditorium, dental building, radio station, bank, girls hostels and boys hostels.
+- Places without a confirmed position have no pin, and their details say so.
+- Preview the direction to a place from the device position or campus centre. The line is not a walking path.
 
-### Student hub
+### To-do
 
-- Search 24 services grouped by admissions, academics, examinations, library, campus, support, careers, community and help.
-- Open an in-app workspace for results, Exam Cell, MyCampus, fee planning, notices, calendars, forms, grievance support, anti-ragging help, placements and library resources.
-- Read public notice details inside the app where the public page provides text; keep a saved summary if it is offline.
-- Use the fictional student demo for profile details, a fee breakdown and sample receipts.
+- Add tasks with a subject and due date, tick them off or delete them, with undo for deletions.
+- See tasks grouped as overdue, next 7 days, later and done.
+- The bottom bar shows how many tasks are open. Tasks are saved on the device.
 
-### Student demo
+### Student
 
-- Fictional profile for Aarav Student, B.Tech Computer Science and Engineering.
-- Sample enrollment ID, batch, year, semester, fee summary, amount paid, balance due and due date.
-- Two fictional receipts with PDF export and Android share/print.
-- Persistent DEMO and fictional-data labels. Actual payments are never simulated.
-- No real marks, attendance, identity, balances or student records are presented.
-- Results, application interest and grievance drafts are illustrative and local; no submission is sent.
-- Student shortcuts open matching sections: timetable, grades or planner in Academics; fees and receipts in the fee ledger.
-- Study planner supports locally saved tasks with a subject, due date, completion toggle and delete action.
+- Fictional profile for Aarav Student, B.Tech Computer Science and Engineering, with a sample enrolment number, batch, semester and fee summary.
+- A QR code made from the enrolment number, so every student would have a different one. It is labelled as a demo and is not valid for entry.
+- Timetable by day, with academic dates.
+- Attendance tracker: mark classes attended or missed and see how many are needed, or can be missed, to stay at 75%.
+- Sample results, a fee breakdown and two fictional receipts with PDF export and Android share/print.
+- Search 24 services grouped by admissions, academics, examinations, library, campus, support, careers, community and help. Most open an in-app page; results, fees and ERP open the matching student record.
+- Read public notice details inside the app where the public page provides text, with a saved summary if it is offline.
+- No real marks, attendance, identity, balances or student records are presented, and actual payments are never simulated. Interest and grievance forms are illustrative; nothing is submitted.
+
+### Campus library (More)
+
+- Shows whether the library is open, from its published hours: weekdays and the second and fifth Saturdays, 9 AM to 5 PM. University holidays are not checked automatically.
+- Shows the published collection figures and the library services.
+- Lists three sample loans, and can add a return date to the to-do list.
+
+### Courses (More)
+
+- Browse 44 curated course entries and filter by undergraduate, postgraduate or doctoral level and by school.
+- Open in-app details and save a course. Duration and eligibility summaries are shown where available.
+- Show two program-specific fees published on their official course pages: BBA Marketing, ₹60,250 per semester; BCA, ₹45,250 per semester. The official current fee brochure and course pages remain authoritative.
+
+### Settings (More)
+
+- Choose light, dark or automatic theme, an accent colour, compact cards and the tab the app opens on.
+- Turn notice refresh, Home class and fee cards, sample labels and the 3D map on or off.
+- Clear saved items, or reset the to-do list and attendance to the sample data.
 
 ### Saved items
 
@@ -68,7 +79,7 @@ The app uses this research to build internal concept pages. It does not launch t
 - Curated offline data: 44 program entries, 8 bundled notice entries, 12 campus places, 14 listed communities and 24 service links.
 - At startup and on pull-to-refresh, an Android internet-enabled request reads dated notice links from BBDU's public notices page. Up to 12 notices are used. If the request fails or the page format changes, the bundled notices remain available.
 - Program fees shown in the app are transcribed from the linked public course pages. Current eligibility, amounts, dates and rules should be checked against official sources.
-- Android platform code provides device location, local bookmarks and sample PDF receipt export. No user-facing action opens a browser, map app, phone dialer or email composer.
+- Android platform code provides device location, sample PDF receipt export and on-device storage for bookmarks, tasks, attendance and settings. No user-facing action opens a browser, map app, phone dialer or email composer.
 - No backend, credentials, real student profile, live fee status, payment processing or protected university data is stored.
 
 ## Technical plan
@@ -76,17 +87,22 @@ The app uses this research to build internal concept pages. It does not launch t
 ### Current Flutter build
 
 - Flutter and Material 3 Android app.
-- Four-tab navigation: Home, Explore, Campus and Student hub, with smooth PageView tab transitions and custom SVG icons; student Academics has its own Timetable, Grades and Planner switcher.
+- Bottom bar with Home, Campus, To-do, Student and a More pop-up. The four tabs use a PageView with smooth transitions; pages from More open above it.
+- Shared theme and components in `lib/ui/`, one file per screen in `lib/screens/`, and data and rules in `lib/data/`.
 - Search, course filters, detail sheets, save controls, public notice refresh and offline fallback.
-- Interactive map, approximate place markers, location permission and animated in-app walking-route preview.
+- Interactive map, location permission and an animated direction preview.
+- QR codes generated in Dart without an extra package.
 - Native Android receipt PDF creation and share sheet.
-- On-device study task storage through Android preferences; task details do not leave the installation.
-- Original campus hero art and app concept image under assets/images/.
+- Tasks, attendance, bookmarks and settings stored through Android preferences; they do not leave the installation.
+- Automated tests for attendance, timetable, fees, settings, library hours, QR decoding and map pins, plus layout tests on small screens with large text.
+- Original campus hero art and sample avatar under `assets/images/`.
 
 ### Limits and next steps
 
 - The notices reader parses public HTML because no public notice API was found in this crawl. A markup change can require parser updates; an official API or feed would be more stable.
-- The 12 map markers are approximate campus-guide locations. Do not use them as surveyed coordinates, indoor directions or accessibility routing. Ask BBDU for an approved GIS source before publishing campus navigation.
+- The seven map pins were read from Google Maps on 23 December 2026. The stadium, dental building and radio station were also checked against OpenStreetMap building outlines. They are not surveyed coordinates and should not be used for indoor directions or accessibility routing.
+- The library, gym, AI and robotics labs, student mall, transport and incubation centre still need confirmed positions. Ask BBDU for an approved GIS source before publishing campus navigation.
+- Settings, tasks, attendance and bookmarks are only saved on Android. The app has not been tested on iOS.
 - Course fees and eligibility can change. Displayed course-page values should be checked against the current fee brochure.
 - Real grades, attendance, schedules, fees, identity and payments require BBDU authorization, API documentation, university SSO and a secure backend.
 - Production distribution still needs university branding approval, accessibility testing, privacy review and release signing.
