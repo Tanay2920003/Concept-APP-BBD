@@ -13,7 +13,6 @@ class SettingsScreen extends StatefulWidget {
     required this.onOpenStudentCenter,
     required this.onClearSaved,
     required this.onResetStudentTools,
-    this.embedded = false,
   });
 
   final AppPreferences preferences;
@@ -23,7 +22,6 @@ class SettingsScreen extends StatefulWidget {
   final VoidCallback onOpenStudentCenter;
   final VoidCallback onClearSaved;
   final VoidCallback onResetStudentTools;
-  final bool embedded;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -51,13 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     widget.onPreferencesChanged(next);
   }
 
-  static const _tabLabels = <String>[
-    'Home',
-    'Academics',
-    'Campus',
-    'Student',
-    'Settings',
-  ];
+  static const _tabLabels = <String>['Home', 'Campus', 'To-do', 'Student'];
 
   Future<bool> _confirm(
     BuildContext context,
@@ -76,11 +68,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             title: Text(
               title,
-              style: TextStyle(
-                color: palette.ink,
-                fontFamily: 'serif',
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(color: palette.ink, fontWeight: FontWeight.w800),
             ),
             content: Text(
               message,
@@ -130,14 +118,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       palette,
       title: 'Reset student tools?',
-      message:
-          'This clears planner tasks and restores the sample attendance tracker. Your saved bookmarks and preferences stay as they are.',
+      message: 'This replaces your to-do list and attendance with the sample data. Bookmarks and preferences stay as they are.',
       action: 'Reset tools',
     );
     if (!confirmed || !context.mounted) return;
     widget.onResetStudentTools();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Planner and sample attendance reset.')),
+      const SnackBar(
+        content: Text('Sample to-do list and attendance restored.'),
+      ),
     );
   }
 
@@ -149,12 +138,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       palette,
       title: 'Restore default settings?',
-      message:
-          'Resets theme, accent color, layout density, and feed preferences to their defaults.',
+      message: 'Resets theme, accent color, layout density, and feed preferences to their defaults.',
       action: 'Restore defaults',
     );
     if (!confirmed || !context.mounted) return;
-    _update(const AppPreferences());
+    _update(const AppPreferences(seenWelcome: true));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Preferences restored to defaults.')),
     );
@@ -179,15 +167,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Default start tab',
                 style: TextStyle(
                   color: palette.ink,
-                  fontFamily: 'serif',
                   fontSize: 21,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Choose which tab opens first when you launch the app.',
-                style: TextStyle(color: palette.muted, fontSize: 12),
+                style: TextStyle(color: palette.muted, fontSize: 13.5),
               ),
               const SizedBox(height: 14),
               ...List.generate(_tabLabels.length, (index) {
@@ -213,10 +200,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Icon(
                               switch (index) {
                                 0 => Icons.home_rounded,
-                                1 => Icons.explore_rounded,
-                                2 => Icons.map_outlined,
-                                3 => Icons.school_outlined,
-                                _ => Icons.settings_outlined,
+                                1 => Icons.map_outlined,
+                                2 => Icons.task_alt_rounded,
+                                _ => Icons.school_outlined,
                               },
                               color: palette.ink,
                               size: 20,
@@ -227,7 +213,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 _tabLabels[index],
                                 style: TextStyle(
                                   color: palette.ink,
-                                  fontSize: 14,
+                                  fontSize: 15,
                                   fontWeight: selected
                                       ? FontWeight.w800
                                       : FontWeight.w600,
@@ -237,7 +223,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             if (selected)
                               Icon(
                                 Icons.check_circle_rounded,
-                                color: palette.plum,
+                                color: palette.ink,
                                 size: 20,
                               ),
                           ],
@@ -279,15 +265,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title,
                 style: TextStyle(
                   color: palette.ink,
-                  fontFamily: 'serif',
                   fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 subtitle,
-                style: TextStyle(color: palette.muted, fontSize: 12),
+                style: TextStyle(color: palette.muted, fontSize: 13.5),
               ),
               const SizedBox(height: 16),
               ...items.map(
@@ -314,7 +299,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               item.heading,
                               style: TextStyle(
                                 color: palette.ink,
-                                fontSize: 13,
+                                fontSize: 14.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -323,7 +308,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               item.body,
                               style: TextStyle(
                                 color: palette.muted,
-                                fontSize: 12,
+                                fontSize: 13.5,
                                 height: 1.4,
                               ),
                             ),
@@ -351,7 +336,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: palette.cream,
       appBar: AppBar(
-        automaticallyImplyLeading: !widget.embedded,
         backgroundColor: palette.cream,
         foregroundColor: palette.ink,
         surfaceTintColor: Colors.transparent,
@@ -359,25 +343,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'Settings',
           style: TextStyle(
             color: palette.ink,
-            fontFamily: 'serif',
-            fontWeight: FontWeight.w700,
-            fontSize: widget.embedded ? 27 : 23,
+            fontWeight: FontWeight.w800,
+            fontSize: 23,
           ),
         ),
       ),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          18,
-          6,
-          18,
-          widget.embedded ? 104 : 32,
-        ),
+        padding: EdgeInsets.fromLTRB(18, 6, 18, 32),
         children: [
           _ProfileHeroCard(
             palette: palette,
             showSampleBadge: _prefs.showSampleBadges,
             onTap: () {
-              if (!widget.embedded) Navigator.pop(context);
               widget.onOpenStudentCenter();
             },
           ),
@@ -407,16 +384,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 'Theme mode',
                                 style: TextStyle(
                                   color: palette.ink,
-                                  fontSize: 13,
+                                  fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Switch between light chalk and dark botanical',
+                                'Bright by day, easy on the eyes at night',
                                 style: TextStyle(
                                   color: palette.muted,
-                                  fontSize: 11,
+                                  fontSize: 12.5,
                                 ),
                               ),
                             ],
@@ -470,10 +447,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Accent color',
+                                'Accent colour',
                                 style: TextStyle(
                                   color: palette.ink,
-                                  fontSize: 13,
+                                  fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -482,7 +459,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 'Active highlight: ${_prefs.accent.label}',
                                 style: TextStyle(
                                   color: palette.muted,
-                                  fontSize: 11,
+                                  fontSize: 12.5,
                                 ),
                               ),
                             ],
@@ -543,7 +520,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       accent.label,
                                       style: TextStyle(
                                         color: palette.ink,
-                                        fontSize: 10,
+                                        fontSize: 12,
                                         fontWeight: selected
                                             ? FontWeight.w800
                                             : FontWeight.w600,
@@ -565,14 +542,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 palette: palette,
                 icon: Icons.view_agenda_outlined,
                 title: 'Compact feed cards',
-                detail: 'Tighter padding on Home and Student Hub lists',
+                detail: 'Less space between cards',
                 value: _prefs.compactCards,
                 onChanged: (v) => _update(_prefs.copyWith(compactCards: v)),
               ),
             ],
           ),
           const SizedBox(height: 22),
-          _SettingsHeading('Campus & Flow', palette: palette),
+          _SettingsHeading('App behaviour', palette: palette),
           const SizedBox(height: 8),
           _SettingsCard(
             palette: palette,
@@ -594,7 +571,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 palette: palette,
                 icon: Icons.campaign_outlined,
                 title: 'Auto-refresh notices',
-                detail: 'Fetch public BBDU updates on startup',
+                detail: 'Check for new ones when the app opens',
                 value: _prefs.autoRefreshNotices,
                 onChanged: (v) =>
                     _update(_prefs.copyWith(autoRefreshNotices: v)),
@@ -614,7 +591,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 palette: palette,
                 icon: Icons.threed_rotation_rounded,
                 title: '3D campus map',
-                detail: 'Open interactive map in tilted 3D perspective',
+                detail: 'Open the map tilted',
                 value: _prefs.map3dDefault,
                 onChanged: (v) => _update(_prefs.copyWith(map3dDefault: v)),
               ),
@@ -623,7 +600,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 palette: palette,
                 icon: Icons.label_outline_rounded,
                 title: 'Sample data badges',
-                detail: 'Show DEMO / SAMPLE indicators on fictional data',
+                detail: 'Mark fictional records as sample data',
                 value: _prefs.showSampleBadges,
                 onChanged: (v) => _update(_prefs.copyWith(showSampleBadges: v)),
               ),
@@ -641,7 +618,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'Saved items',
                 detail: '${widget.savedCount} bookmarks stored locally',
                 onTap: () {
-                  if (!widget.embedded) Navigator.pop(context);
                   widget.onOpenSaved();
                 },
                 trailing: Row(
@@ -660,7 +636,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _SettingsRow(
                 palette: palette,
                 icon: Icons.checklist_rounded,
-                title: 'Planner & attendance',
+                title: 'To-do & attendance',
                 detail: 'Tasks and tracker changes stay on this device',
                 trailing: TextButton(
                   onPressed: () => _resetStudentTools(context, palette),
@@ -672,7 +648,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 palette: palette,
                 icon: Icons.tune_rounded,
                 title: 'App preferences',
-                detail: 'Restore default theme, accent, and toggles',
+                detail: 'Restore the default settings',
                 trailing: TextButton(
                   onPressed: () => _resetPreferences(context, palette),
                   child: const Text('Defaults'),
@@ -681,7 +657,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           const SizedBox(height: 22),
-          _SettingsHeading('Privacy & About', palette: palette),
+          _SettingsHeading('Privacy and about', palette: palette),
           const SizedBox(height: 8),
           _SettingsCard(
             palette: palette,
@@ -700,20 +676,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     (
                       icon: Icons.person_off_outlined,
                       heading: 'Fictional student records',
-                      body:
-                          'Profile, fees, receipts, grades and attendance are examples. No university login or payment is connected.',
+                      body: 'Profile, fees, receipts, grades and attendance are examples. No university login or payment is connected.',
                     ),
                     (
                       icon: Icons.storage_rounded,
                       heading: 'Stored only on this device',
-                      body:
-                          'Bookmarks, planner tasks and attendance stay inside this app installation.',
+                      body: 'Bookmarks, to-do tasks and attendance stay inside this app installation.',
                     ),
                     (
                       icon: Icons.wifi_rounded,
                       heading: 'Public in-app updates',
-                      body:
-                          'Public notices and map tiles may use the internet and render inside the app.',
+                      body: 'Public notices and map tiles may use the internet and render inside the app.',
                     ),
                   ],
                 ),
@@ -727,25 +700,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _SettingsRow(
                 palette: palette,
                 icon: Icons.school_outlined,
-                title: 'About BBDU Campus Concept',
+                title: 'About BBDU Campus',
                 detail: 'Independent companion concept · v1.0.0',
                 onTap: () => _showInfoSheet(
                   context,
                   palette,
-                  title: 'BBDU Campus Concept',
+                  title: 'BBDU Campus',
                   subtitle: 'Version 1.0.0 · Independent student companion',
                   items: const [
                     (
                       icon: Icons.info_outline_rounded,
                       heading: 'Not an official university app',
-                      body:
-                          'This project is not affiliated with, approved by or maintained by Babu Banarasi Das University.',
+                      body: 'This project is not affiliated with, approved by or maintained by Babu Banarasi Das University.',
                     ),
                     (
                       icon: Icons.auto_awesome_outlined,
                       heading: 'Designed for daily campus flow',
-                      body:
-                          'Combines public academic catalogs, live notice snapshots, an interactive 3D campus map, and a demo student space.',
+                      body: 'Combines public academic catalogs, live notice snapshots, an interactive 3D campus map, and a demo student space.',
                     ),
                   ],
                 ),
@@ -761,7 +732,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Center(
             child: Text(
               'Made as a free-to-use, independent concept.',
-              style: TextStyle(color: palette.muted, fontSize: 11),
+              style: TextStyle(color: palette.muted, fontSize: 12.5),
             ),
           ),
         ],
@@ -785,19 +756,8 @@ class _ProfileHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [palette.plum, const Color(0xFF23574B)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: palette.isDark ? 0.35 : 0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        color: palette.hero,
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Material(
         color: Colors.transparent,
@@ -830,8 +790,7 @@ class _ProfileHeroCard extends StatelessWidget {
                             'AS',
                             style: TextStyle(
                               color: Colors.white,
-                              fontFamily: 'serif',
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
@@ -846,19 +805,18 @@ class _ProfileHeroCard extends StatelessWidget {
                             demoStudent.name,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontFamily: 'serif',
                               fontSize: 20,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            '${demoStudent.program} · ${demoStudent.semester}',
+                            demoStudent.program.replaceAll(' · ', ', '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white70,
-                              fontSize: 11,
+                              fontSize: 12.5,
                             ),
                           ),
                         ],
@@ -884,10 +842,10 @@ class _ProfileHeroCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
-                          'DEMO PROFILE',
+                          'Demo profile',
                           style: TextStyle(
                             color: palette.onAccent,
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.7,
                           ),
@@ -896,8 +854,8 @@ class _ProfileHeroCard extends StatelessWidget {
                     if (showSampleBadge) const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        'Tap to open Student Space & records',
-                        style: TextStyle(color: Colors.white70, fontSize: 11),
+                        'Open student records',
+                        style: TextStyle(color: Colors.white70, fontSize: 12.5),
                       ),
                     ),
                   ],
@@ -923,9 +881,8 @@ class _SettingsHeading extends StatelessWidget {
       label,
       style: TextStyle(
         color: palette.ink,
-        fontFamily: 'serif',
         fontSize: 18,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
       ),
     ),
   );
@@ -958,7 +915,7 @@ class _IconBadge extends StatelessWidget {
     width: 36,
     height: 36,
     decoration: BoxDecoration(
-      color: palette.lilac,
+      color: palette.tints[icon.codePoint % palette.tints.length],
       borderRadius: BorderRadius.circular(11),
     ),
     child: Icon(icon, color: palette.ink, size: 18),
@@ -999,7 +956,7 @@ class _SettingsRow extends StatelessWidget {
                   title,
                   style: TextStyle(
                     color: palette.ink,
-                    fontSize: 13,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1008,7 +965,7 @@ class _SettingsRow extends StatelessWidget {
                   detail,
                   style: TextStyle(
                     color: palette.muted,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     height: 1.35,
                   ),
                 ),
@@ -1056,7 +1013,7 @@ class _SettingsSwitchRow extends StatelessWidget {
                   title,
                   style: TextStyle(
                     color: palette.ink,
-                    fontSize: 13,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1065,7 +1022,7 @@ class _SettingsSwitchRow extends StatelessWidget {
                   detail,
                   style: TextStyle(
                     color: palette.muted,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     height: 1.35,
                   ),
                 ),
@@ -1077,6 +1034,8 @@ class _SettingsSwitchRow extends StatelessWidget {
             value: value,
             activeTrackColor: palette.accent,
             activeThumbColor: palette.onAccent,
+            inactiveThumbColor: palette.muted,
+            inactiveTrackColor: palette.lilac,
             onChanged: onChanged,
           ),
         ],

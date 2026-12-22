@@ -74,7 +74,7 @@ class BbduPublicSite {
         title: title,
         subtitle: 'BBDU notice · ${dateMatch.group(0)}',
         category: examRelated ? 'Examinations' : 'Announcements',
-        description: 'Public notice preview. BBDU One loads the notice details here when the public page is available.',
+        description: 'Public notice from bbdu.ac.in.',
         type: EntryType.notice,
         icon: examRelated ? Icons.assignment_rounded : Icons.event_note_rounded,
         url: sourceUrl,

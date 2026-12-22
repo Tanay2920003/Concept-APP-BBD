@@ -1,18 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_preferences.dart';
 import '../data/bbdu_data.dart';
 import '../data/campus_locations.dart';
 import '../data/demo_student.dart';
+import '../ui/app_ui.dart';
 import '../services/bbdu_public_site.dart';
-
-const _ink = Color(0xFF183D35);
-const _navy = Color(0xFF183D35);
-const _red = Color(0xFFC4E66B);
-const _canvas = Color(0xFFF7F5EF);
-const _muted = Color(0xFF65756B);
-const _line = Color(0xFFD9DFD4);
-const _blueWash = Color(0xFFE9EEE8);
-const _redWash = Color(0xFFFFF0D3);
 
 class InAppWorkspaceScreen extends StatefulWidget {
   const InAppWorkspaceScreen({
@@ -45,7 +38,10 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
   String _selectedGrievance = 'Academic support';
   String _resourceQuery = '';
   bool _interestSaved = false;
+  late bool _isSaved = widget.isSaved;
   late final Future<String?>? _noticeBodyFuture;
+
+  AppPalette get p => AppPalette.of(context);
 
   @override
   void initState() {
@@ -90,25 +86,21 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
   Widget build(BuildContext context) {
     final entry = widget.entry;
     return Scaffold(
-      backgroundColor: _canvas,
+      backgroundColor: p.cream,
       appBar: AppBar(
-        backgroundColor: _canvas,
-        foregroundColor: _ink,
-        title: Text(entry.type == EntryType.notice ? 'Notice' : 'BBDU One'),
-        titleTextStyle: const TextStyle(
-          color: _ink,
-          fontSize: 17,
-          fontWeight: FontWeight.w800,
-        ),
+        backgroundColor: p.cream,
+        foregroundColor: p.ink,
+
         actions: [
           IconButton(
-            tooltip: widget.isSaved ? 'Remove saved item' : 'Save item',
-            onPressed: widget.onToggleSaved,
+            tooltip: _isSaved ? 'Remove saved item' : 'Save item',
+            onPressed: () {
+              setState(() => _isSaved = !_isSaved);
+              widget.onToggleSaved();
+            },
             icon: Icon(
-              widget.isSaved
-                  ? Icons.bookmark_rounded
-                  : Icons.bookmark_border_rounded,
-              color: widget.isSaved ? _red : _ink,
+              _isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              color: _isSaved ? p.ink : p.muted,
             ),
           ),
         ],
@@ -132,23 +124,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
   }
 
   Widget _hero(AppEntry entry) {
-    return Container(
-      padding: const EdgeInsets.all(19),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [_navy, Color(0xFF28594D)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(25),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1C071A3D),
-            blurRadius: 22,
-            offset: Offset(0, 9),
-          ),
-        ],
-      ),
+    return HeroPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -166,24 +142,22 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
               const SizedBox(width: 11),
               Expanded(
                 child: Text(
-                  entry.category.toUpperCase(),
+                  entry.category,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFFDAE6F6),
-                    fontSize: 10,
+                  style: TextStyle(
+                    color: Color(0xFFD9EFEA),
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 1.15,
                   ),
                 ),
               ),
-              const _DemoPill(),
             ],
           ),
           const SizedBox(height: 17),
           Text(
             entry.title,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontSize: 24,
               height: 1.12,
@@ -194,18 +168,18 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
           const SizedBox(height: 7),
           Text(
             entry.subtitle,
-            style: const TextStyle(
-              color: Color(0xFFDAE6F6),
-              fontSize: 12,
+            style: TextStyle(
+              color: Color(0xFFD9EFEA),
+              fontSize: 13.5,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 13),
           Text(
             entry.description,
-            style: const TextStyle(
-              color: Color(0xFFF1F5FB),
-              fontSize: 12,
+            style: TextStyle(
+              color: Color(0xFFF3FAF8),
+              fontSize: 13.5,
               height: 1.5,
             ),
           ),
@@ -227,10 +201,6 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
           subtitle: 'Browse the programs included in this BBDU concept.',
           items: programs,
         );
-      case 'service-fees':
-        return _feesContent();
-      case 'service-results':
-        return _resultsContent();
       case 'service-notices':
       case 'service-exam-notices':
         return _noticeContent();
@@ -271,7 +241,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
           ),
           (
             'Demo experience',
-            'A future BBDU One version can hold residence notices, maintenance requests and dining schedules here.',
+            'Residence notices, maintenance requests and dining schedules could appear here.',
           ),
         ], 'Concept guide · confirm current policies with BBDU.');
       case 'service-certificate-courses':
@@ -326,7 +296,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
           ('Overview', entry.description),
           (
             'In-app concept',
-            'This space is designed to keep BBDU information and common next steps inside BBDU One.',
+            'University information and next steps stay inside this app.',
           ),
           (
             'Live service',
@@ -444,9 +414,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
             ),
           ),
         const SizedBox(height: 4),
-        const _Footnote(
-          'Notice titles and dates are public information. This screen previews the notice inside BBDU One.',
-        ),
+        const _Footnote('Notice titles and dates are public information. '),
       ],
     );
   }
@@ -460,10 +428,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(
-          'Notice preview',
-          'Public university information, displayed inside BBDU One.',
-        ),
+        _sectionTitle('Notice preview', 'From the public university website.'),
         const SizedBox(height: 10),
         _factCard([
           ('Category', notice.category),
@@ -481,34 +446,27 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: p.card,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _line),
+              border: Border.all(color: p.line),
             ),
             child: Text(
               pageText ?? notice.description,
-              style: const TextStyle(color: _ink, fontSize: 12, height: 1.55),
+              style: TextStyle(color: p.ink, fontSize: 13.5, height: 1.55),
             ),
           ),
         const SizedBox(height: 9),
-        const _Footnote(
-          'BBDU One fetches publicly available notice text for this screen. Attached PDF files are not opened in another app.',
-        ),
+        const _Footnote('Attached PDF files are not shown here.'),
       ],
     );
   }
 
   Widget _placeContent(AppEntry entry) {
-    final hasGuidePin = campusMapPoints.any(
-      (place) => place.placeId == entry.id,
-    );
+    final hasPin = hasMapPin(entry.id);
     final facts = <(String, String)>[
       ('Campus', 'BBDU · Lucknow'),
       ('Category', entry.category),
-      (
-        'Map pin',
-        hasGuidePin ? 'Approximate guide location' : 'Browse on campus map',
-      ),
+      ('On the map', hasPin ? 'Yes' : 'Not yet'),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -520,15 +478,17 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
         const SizedBox(height: 10),
         _factCard(facts),
         const SizedBox(height: 14),
-        _primaryButton(
-          label: 'View on campus map',
-          icon: Icons.map_outlined,
-          onPressed: widget.onOpenCampusMap,
-        ),
-        const SizedBox(height: 10),
-        const _Footnote(
-          'Campus pins are approximate concept locations. Route previews stay inside this app.',
-        ),
+        if (hasPin)
+          _primaryButton(
+            label: 'View on campus map',
+            icon: Icons.map_outlined,
+            onPressed: widget.onOpenCampusMap,
+          )
+        else
+          const _Footnote(
+            'We could not confirm where this is on campus, so it has no pin. '
+            'Campus staff can point you there.',
+          ),
       ],
     );
   }
@@ -575,175 +535,8 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
     );
   }
 
-  Widget _feesContent() {
-    final paidProgress = demoStudent.feesPaid / demoStudent.feesBilled;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: _navy,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Sample balance',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  _DemoPill(),
-                ],
-              ),
-              const SizedBox(height: 13),
-              Text(
-                formatRupees(demoStudent.balanceDue),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Fictional student data · not payable',
-                style: TextStyle(color: Color(0xFFDCE7F5), fontSize: 11),
-              ),
-              const SizedBox(height: 15),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: LinearProgressIndicator(
-                  value: paidProgress,
-                  minHeight: 7,
-                  backgroundColor: Colors.white24,
-                  color: const Color(0xFF93D7B1),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                '${formatRupees(demoStudent.feesPaid)} paid of ${formatRupees(demoStudent.feesBilled)} billed',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        _factCard([
-          ('Next due date', demoStudent.dueDate),
-          ('Student', demoStudent.name),
-          ('Payment', 'Disabled in this concept'),
-        ]),
-        const SizedBox(height: 13),
-        _primaryButton(
-          label: 'Open fees & receipts',
-          icon: Icons.receipt_long_rounded,
-          onPressed: () => widget.onOpenStudentCenter(2),
-        ),
-        const SizedBox(height: 9),
-        const _Footnote(
-          'All amounts, dates and receipts are fictional examples. No payment can be made.',
-        ),
-      ],
-    );
-  }
-
-  Widget _resultsContent() {
-    const rows = <(String, String, String)>[
-      ('Data Structures', 'A', '8.7'),
-      ('Discrete Mathematics', 'A−', '8.3'),
-      ('Digital Electronics', 'B+', '7.8'),
-      ('Communication Skills', 'A', '9.0'),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionTitle(
-          'Semester 3 · sample results',
-          'A polished preview of how academic records could appear.',
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            color: _navy,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'SGPA',
-                      style: TextStyle(color: Color(0xFFDAE6F6), fontSize: 11),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      '8.45',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              _DemoPill(),
-            ],
-          ),
-        ),
-        const SizedBox(height: 11),
-        ...rows.map((row) => _resultRow(row.$1, row.$2, row.$3)),
-        const SizedBox(height: 8),
-        const _Footnote(
-          'Fictional grades for layout demonstration. No real result or student record is shown.',
-        ),
-        const SizedBox(height: 13),
-        _secondaryButton(
-          label: 'Open sample student profile',
-          icon: Icons.badge_outlined,
-          onPressed: () => widget.onOpenStudentCenter(0),
-        ),
-      ],
-    );
-  }
-
   Widget _calendarContent(bool holidays) {
-    final events = holidays
-        ? const [
-            ('26 Jan 2027', 'Republic Day', 'University holiday · sample'),
-            ('08 Mar 2027', 'Holi', 'University holiday · sample'),
-            ('15 Aug 2027', 'Independence Day', 'University holiday · sample'),
-          ]
-        : const [
-            ('05 Jan 2027', 'Classes resume', 'Semester activity · sample'),
-            (
-              '18 Jan 2027',
-              'Mid-term assessment',
-              'Examination window · sample',
-            ),
-            (
-              '12 Apr 2027',
-              'End-term assessment',
-              'Examination window · sample',
-            ),
-          ];
+    final events = holidays ? demoHolidays : demoAcademicDates;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -752,7 +545,13 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
           'A calendar preview designed for quick scanning.',
         ),
         const SizedBox(height: 12),
-        ...events.map((event) => _timelineItem(event.$1, event.$2, event.$3)),
+        ...events.map(
+          (event) => _timelineItem(
+            fullDate(event.date),
+            event.title,
+            holidays ? 'University holiday' : 'Academic calendar',
+          ),
+        ),
         const SizedBox(height: 6),
         const _Footnote(
           'Illustrative calendar entries only. School and program schedules can differ.',
@@ -970,10 +769,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(
-          'Student services',
-          'Your personal academic space, right inside BBDU One.',
-        ),
+        _sectionTitle('Student services', 'Your academic records.'),
         const SizedBox(height: 11),
         _factCard([
           ('Profile', 'Program · batch · semester'),
@@ -1142,8 +938,8 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
     children: [
       Text(
         title,
-        style: const TextStyle(
-          color: _ink,
+        style: TextStyle(
+          color: p.ink,
           fontSize: 17,
           fontWeight: FontWeight.w800,
           letterSpacing: -.25,
@@ -1152,16 +948,16 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
       const SizedBox(height: 3),
       Text(
         subtitle,
-        style: const TextStyle(color: _muted, fontSize: 11, height: 1.4),
+        style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
       ),
     ],
   );
 
   Widget _factCard(List<(String, String)> facts, {IconData? icon}) => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: p.card,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _line),
+      border: Border.all(color: p.line),
     ),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
     child: Column(
@@ -1173,13 +969,13 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 16, color: _red),
+                    Icon(icon, size: 16, color: p.ink),
                     const SizedBox(width: 8),
                   ],
                   Expanded(
                     child: Text(
                       fact.$1,
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      style: TextStyle(color: p.muted, fontSize: 12.5),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -1187,9 +983,9 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
                     child: Text(
                       fact.$2,
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 11,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 12.5,
                         height: 1.35,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1205,9 +1001,9 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
 
   Widget _formCard({required List<Widget> children}) => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: p.card,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _line),
+      border: Border.all(color: p.line),
     ),
     padding: const EdgeInsets.all(14),
     child: Column(
@@ -1227,73 +1023,12 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
       icon: Icon(icon, size: 18),
       label: Text(label),
       style: FilledButton.styleFrom(
-        backgroundColor: _red,
-        foregroundColor: _navy,
+        backgroundColor: p.accent,
+        foregroundColor: p.onAccent,
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+        textStyle: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
       ),
-    ),
-  );
-
-  Widget _secondaryButton({
-    required String label,
-    required IconData icon,
-    required VoidCallback onPressed,
-  }) => SizedBox(
-    width: double.infinity,
-    child: OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 17),
-      label: Text(label),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: _navy,
-        side: const BorderSide(color: _line),
-        minimumSize: const Size.fromHeight(46),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-      ),
-    ),
-  );
-
-  Widget _resultRow(String course, String grade, String points) => Container(
-    margin: const EdgeInsets.only(bottom: 7),
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: _line),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            course,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        Text(
-          grade,
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(width: 18),
-        Text(
-          points,
-          style: const TextStyle(
-            color: _muted,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
     ),
   );
 
@@ -1301,9 +1036,9 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
     padding: const EdgeInsets.only(bottom: 9),
     child: Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _line),
+        border: Border.all(color: p.line),
       ),
       padding: const EdgeInsets.all(13),
       child: Row(
@@ -1313,10 +1048,7 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
             width: 8,
             height: 8,
             margin: const EdgeInsets.only(top: 5),
-            decoration: const BoxDecoration(
-              color: _red,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -1324,10 +1056,10 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  date.toUpperCase(),
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 9,
+                  date,
+                  style: TextStyle(
+                    color: p.ink,
+                    fontSize: 11,
                     fontWeight: FontWeight.w900,
                     letterSpacing: .7,
                   ),
@@ -1335,17 +1067,14 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
                 const SizedBox(height: 4),
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 13,
+                  style: TextStyle(
+                    color: p.ink,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: _muted, fontSize: 10),
-                ),
+                Text(subtitle, style: TextStyle(color: p.muted, fontSize: 12)),
               ],
             ),
           ),
@@ -1359,9 +1088,9 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
         margin: const EdgeInsets.only(bottom: 7),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: p.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _line),
+          border: Border.all(color: p.line),
         ),
         child: Row(
           children: [
@@ -1369,10 +1098,10 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: _blueWash,
+                color: p.lilac,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: _navy, size: 18),
+              child: Icon(icon, color: p.ink, size: 18),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1381,21 +1110,21 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: _ink,
-                      fontSize: 11,
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(color: _muted, fontSize: 9),
+                    style: TextStyle(color: p.muted, fontSize: 11),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: _muted, size: 18),
+            Icon(Icons.chevron_right_rounded, color: p.muted, size: 18),
           ],
         ),
       );
@@ -1403,34 +1132,13 @@ class _InAppWorkspaceScreenState extends State<InAppWorkspaceScreen> {
   Widget _emptyCard(String text) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: p.card,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _line),
+      border: Border.all(color: p.line),
     ),
     child: Text(
       text,
-      style: const TextStyle(color: _muted, fontSize: 12, height: 1.45),
-    ),
-  );
-}
-
-class _DemoPill extends StatelessWidget {
-  const _DemoPill();
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(
-      color: const Color(0x36FFFFFF),
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: const Text(
-      'DEMO',
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: 8,
-        fontWeight: FontWeight.w900,
-        letterSpacing: .75,
-      ),
+      style: TextStyle(color: p.muted, fontSize: 13.5, height: 1.45),
     ),
   );
 }
@@ -1443,7 +1151,11 @@ class _Footnote extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 3),
     child: Text(
       text,
-      style: const TextStyle(color: _muted, fontSize: 9, height: 1.45),
+      style: TextStyle(
+        color: AppPalette.of(context).muted,
+        fontSize: 11,
+        height: 1.45,
+      ),
     ),
   );
 }
@@ -1461,13 +1173,13 @@ class _InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: _blueWash,
+      color: AppPalette.of(context).lilac,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: _navy, size: 19),
+        Icon(icon, color: AppPalette.of(context).ink, size: 19),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -1475,18 +1187,18 @@ class _InfoBanner extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 11,
+                style: TextStyle(
+                  color: AppPalette.of(context).ink,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 body,
-                style: const TextStyle(
-                  color: _muted,
-                  fontSize: 10,
+                style: TextStyle(
+                  color: AppPalette.of(context).muted,
+                  fontSize: 12,
                   height: 1.4,
                 ),
               ),
@@ -1504,7 +1216,7 @@ class _NoticeTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: AppPalette.of(context).card,
     borderRadius: BorderRadius.circular(16),
     child: InkWell(
       onTap: onTap,
@@ -1518,10 +1230,14 @@ class _NoticeTile extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: _redWash,
+                color: AppPalette.of(context).peach,
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: const Icon(Icons.campaign_rounded, color: _red, size: 17),
+              child: Icon(
+                Icons.campaign_rounded,
+                color: AppPalette.of(context).ink,
+                size: 17,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1529,10 +1245,10 @@ class _NoticeTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    notice.category.toUpperCase(),
-                    style: const TextStyle(
-                      color: _ink,
-                      fontSize: 8,
+                    notice.category,
+                    style: TextStyle(
+                      color: AppPalette.of(context).ink,
+                      fontSize: 11,
                       fontWeight: FontWeight.w900,
                       letterSpacing: .7,
                     ),
@@ -1542,9 +1258,9 @@ class _NoticeTile extends StatelessWidget {
                     notice.title,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: _ink,
-                      fontSize: 11,
+                    style: TextStyle(
+                      color: AppPalette.of(context).ink,
+                      fontSize: 12.5,
                       height: 1.35,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1552,12 +1268,19 @@ class _NoticeTile extends StatelessWidget {
                   const SizedBox(height: 5),
                   Text(
                     notice.subtitle,
-                    style: const TextStyle(color: _muted, fontSize: 9),
+                    style: TextStyle(
+                      color: AppPalette.of(context).muted,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: _muted, size: 18),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: AppPalette.of(context).muted,
+              size: 18,
+            ),
           ],
         ),
       ),
@@ -1576,7 +1299,7 @@ class _DirectoryTile extends StatelessWidget {
   final bool compact;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: AppPalette.of(context).card,
     borderRadius: BorderRadius.circular(16),
     child: InkWell(
       onTap: onTap,
@@ -1589,10 +1312,14 @@ class _DirectoryTile extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: _blueWash,
+                color: AppPalette.of(context).lilac,
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(item.icon, color: _navy, size: 19),
+              child: Icon(
+                item.icon,
+                color: AppPalette.of(context).ink,
+                size: 19,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1603,9 +1330,9 @@ class _DirectoryTile extends StatelessWidget {
                     item.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: _ink,
-                      fontSize: 11,
+                    style: TextStyle(
+                      color: AppPalette.of(context).ink,
+                      fontSize: 12.5,
                       height: 1.3,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1615,15 +1342,18 @@ class _DirectoryTile extends StatelessWidget {
                     item.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: _muted, fontSize: 9),
+                    style: TextStyle(
+                      color: AppPalette.of(context).muted,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios_rounded,
               size: 13,
-              color: _muted,
+              color: AppPalette.of(context).muted,
             ),
           ],
         ),

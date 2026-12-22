@@ -10,6 +10,7 @@ class CampusMapPoint {
     required this.latitude,
     required this.longitude,
     required this.buildingHeight,
+    this.label,
   });
 
   final String placeId;
@@ -17,86 +18,67 @@ class CampusMapPoint {
   final double longitude;
   final double buildingHeight;
 
+  /// Tells apart pins that share one place, such as the two hostel areas.
+  final String? label;
+
   AppEntry get place => campusPlaces.firstWhere((entry) => entry.id == placeId);
+  String get title => label ?? place.title;
 }
 
-// Campus centre is an OpenStreetMap feature coordinate. Facility pins are
-// approximate guide points inferred from BBDU's public campus diagrams and
-// should be replaced with a university supplied GIS/floor plan before release.
+bool hasMapPin(String placeId) =>
+    campusMapPoints.any((point) => point.placeId == placeId);
+
 const campusMapCenter = MapCoordinate(26.88568, 81.05817);
 
+/// Only places found on a public map are pinned. Positions were read from
+/// Google Maps on 23 Dec 2026; the stadium, dental building and radio station
+/// also match building outlines in OpenStreetMap. Not found on either, so
+/// deliberately not pinned: library, gym, AI and robotics labs, student mall,
+/// transport and incubation centre.
 const campusMapPoints = <CampusMapPoint>[
   CampusMapPoint(
-    placeId: 'place-library',
-    latitude: 26.88625,
-    longitude: 81.05868,
-    buildingHeight: 42,
-  ),
-  CampusMapPoint(
-    placeId: 'place-hostel',
-    latitude: 26.88480,
-    longitude: 81.05910,
-    buildingHeight: 32,
-  ),
-  CampusMapPoint(
-    placeId: 'place-gym',
-    latitude: 26.88590,
-    longitude: 81.05900,
-    buildingHeight: 22,
-  ),
-  CampusMapPoint(
-    placeId: 'place-labs',
-    latitude: 26.88650,
-    longitude: 81.05790,
-    buildingHeight: 48,
-  ),
-  CampusMapPoint(
     placeId: 'place-stadium',
-    latitude: 26.88378,
-    longitude: 81.05817,
+    latitude: 26.88384,
+    longitude: 81.05866,
     buildingHeight: 20,
   ),
   CampusMapPoint(
     placeId: 'place-auditorium',
-    latitude: 26.88615,
-    longitude: 81.05735,
+    latitude: 26.88535,
+    longitude: 81.05878,
     buildingHeight: 28,
   ),
   CampusMapPoint(
-    placeId: 'place-mall',
-    latitude: 26.88590,
-    longitude: 81.05925,
-    buildingHeight: 24,
-  ),
-  CampusMapPoint(
-    placeId: 'place-bank',
-    latitude: 26.88560,
-    longitude: 81.05865,
-    buildingHeight: 18,
-  ),
-  CampusMapPoint(
     placeId: 'place-dental',
-    latitude: 26.88510,
-    longitude: 81.05745,
-    buildingHeight: 30,
-  ),
-  CampusMapPoint(
-    placeId: 'place-transport',
-    latitude: 26.88460,
-    longitude: 81.05780,
-    buildingHeight: 16,
-  ),
-  CampusMapPoint(
-    placeId: 'place-incubation',
-    latitude: 26.88690,
-    longitude: 81.05820,
+    latitude: 26.88806,
+    longitude: 81.05769,
     buildingHeight: 30,
   ),
   CampusMapPoint(
     placeId: 'place-radio',
-    latitude: 26.88530,
-    longitude: 81.05885,
+    latitude: 26.88772,
+    longitude: 81.05793,
     buildingHeight: 18,
+  ),
+  CampusMapPoint(
+    placeId: 'place-bank',
+    latitude: 26.88468,
+    longitude: 81.05843,
+    buildingHeight: 18,
+  ),
+  CampusMapPoint(
+    placeId: 'place-hostel',
+    label: 'Girls hostels',
+    latitude: 26.88658,
+    longitude: 81.05825,
+    buildingHeight: 32,
+  ),
+  CampusMapPoint(
+    placeId: 'place-hostel',
+    label: 'Boys hostels',
+    latitude: 26.88250,
+    longitude: 81.05901,
+    buildingHeight: 32,
   ),
 ];
 

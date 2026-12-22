@@ -13,11 +13,6 @@ import '../data/bbdu_data.dart';
 import '../data/campus_locations.dart';
 import '../services/platform_bridge.dart';
 
-const _ink = Color(0xFF183D35);
-const _plum = Color(0xFF183D35);
-const _cream = Color(0xFFF7F5EF);
-const _paper = Color(0xFFFBFAF6);
-const _muted = Color(0xFF65756B);
 const _locationBlue = Color(0xFF367FF5);
 const _osmTileUrl = 'https://tile.openstreetmap.org';
 const _tileSize = 256.0;
@@ -254,12 +249,16 @@ class _CampusMapScreenState extends State<CampusMapScreen>
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: _cream,
+      backgroundColor: AppPalette.of(context).cream,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setSheetState) {
           final query = _placeQuery.toLowerCase().trim();
           final filtered = campusMapPoints
-              .where((point) => point.place.searchable.contains(query))
+              .where(
+                (point) => '${point.title} ${point.place.searchable}'
+                    .toLowerCase()
+                    .contains(query),
+              )
               .toList();
           return Padding(
             padding: EdgeInsets.only(
@@ -272,10 +271,10 @@ class _CampusMapScreenState extends State<CampusMapScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Find a campus place',
                     style: TextStyle(
-                      color: _ink,
+                      color: AppPalette.of(context).ink,
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                     ),
@@ -285,9 +284,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                     autofocus: true,
                     onChanged: (value) =>
                         setSheetState(() => _placeQuery = value),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       prefixIcon: Icon(Icons.search_rounded),
-                      hintText: 'Library, hostel, stadium…',
+                      hintText: 'Hostel, stadium, auditorium…',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -301,32 +300,35 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          tileColor: _paper,
+                          tileColor: AppPalette.of(context).card,
                           leading: SvgPicture.asset(
                             'assets/icons/map-pin.svg',
                             width: 38,
                             height: 45,
                           ),
                           title: Text(
-                            point.place.title,
-                            style: const TextStyle(
-                              color: _ink,
+                            point.title,
+                            style: TextStyle(
+                              color: AppPalette.of(context).ink,
                               fontWeight: FontWeight.w800,
-                              fontSize: 13,
+                              fontSize: 14.5,
                             ),
                           ),
                           subtitle: Text(point.place.category),
-                          trailing: const Icon(Icons.chevron_right_rounded),
+                          trailing: Icon(Icons.chevron_right_rounded),
                           onTap: () => Navigator.pop(sheetContext, point),
                         );
                       },
                     ),
                   ),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 7),
                     child: Text(
                       'Campus pins are guide locations and need confirmation from BBDU.',
-                      style: TextStyle(color: _muted, fontSize: 10),
+                      style: TextStyle(
+                        color: AppPalette.of(context).muted,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
@@ -348,10 +350,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.from(
-      Theme.of(context).brightness,
-      AppAccent.citron,
-    );
+    final palette = AppPalette.of(context);
     final selected = _selected;
     final distance = selected == null
         ? null
@@ -360,8 +359,8 @@ class _CampusMapScreenState extends State<CampusMapScreen>
           );
     return Scaffold(
       backgroundColor: palette.isDark
-          ? const Color(0xFF13221E)
-          : const Color(0xFFE1EAE0),
+          ? const Color(0xFF16211F)
+          : const Color(0xFFF1EBE7),
       appBar: AppBar(
         backgroundColor: palette.cream,
         foregroundColor: palette.ink,
@@ -371,17 +370,16 @@ class _CampusMapScreenState extends State<CampusMapScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'BBDU campus',
+              'Campus map',
               style: TextStyle(
                 color: palette.ink,
-                fontFamily: 'serif',
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 fontSize: 19,
               ),
             ),
             Text(
-              'Interactive map · ${campusMapPoints.length} tagged places',
-              style: TextStyle(color: palette.muted, fontSize: 10),
+              '${campusMapPoints.length} places',
+              style: TextStyle(color: palette.muted, fontSize: 12),
             ),
           ],
         ),
@@ -389,7 +387,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
           IconButton(
             tooltip: 'Search places',
             onPressed: _showPlacePicker,
-            icon: const Icon(Icons.search_rounded),
+            icon: Icon(Icons.search_rounded),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -418,7 +416,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                 }),
                 side: WidgetStatePropertyAll(BorderSide(color: palette.line)),
                 textStyle: const WidgetStatePropertyAll(
-                  TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
+                  TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
                 padding: const WidgetStatePropertyAll(
                   EdgeInsets.symmetric(horizontal: 10),
@@ -471,7 +469,10 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                       final baseZoom = nextZoom.floor();
                       final scale = math.pow(2, nextZoom - baseZoom).toDouble();
                       final x =
-                          _longitudeToPixel(_gestureCenter.longitude, baseZoom) -
+                          _longitudeToPixel(
+                            _gestureCenter.longitude,
+                            baseZoom,
+                          ) -
                           details.focalPointDelta.dx / scale;
                       final y =
                           _latitudeToPixel(_gestureCenter.latitude, baseZoom) -
@@ -596,9 +597,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                       }
                       final point = campusMapPoints[index - 1];
                       final place = point.place;
-                      final isSelected = selected?.placeId == point.placeId;
+                      final isSelected = selected == point;
                       return _MapQuickChip(
-                        label: place.title,
+                        label: point.title,
                         icon: place.icon,
                         selected: isSelected,
                         palette: palette,
@@ -644,7 +645,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                 ),
                 const SizedBox(height: 8),
                 _MapActionButton(
-                  tooltip: 'Recenter BBDU campus',
+                  tooltip: 'Recenter Campus map',
                   icon: Icons.center_focus_strong_rounded,
                   onPressed: () {
                     setState(() {
@@ -659,7 +660,9 @@ class _CampusMapScreenState extends State<CampusMapScreen>
           ),
           Positioned(
             left: 12,
-            bottom: selected == null ? 96 : 168,
+            bottom:
+                (selected == null ? 96 : 196) +
+                MediaQuery.viewPaddingOf(context).bottom,
             child: const _OsmAttribution(),
           ),
           Positioned(
@@ -688,7 +691,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         palette: palette,
                       )
                     : _SelectedPlaceCard(
-                        key: ValueKey(selected.placeId),
+                        key: ValueKey(selected.title),
                         point: selected,
                         distance: distance ?? 0,
                         isFromDevice: _location != null,
@@ -749,23 +752,40 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                   file,
                   fit: BoxFit.fill,
                   gaplessPlayback: true,
-                  frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                    if (wasSynchronouslyLoaded) return child;
-                    return AnimatedOpacity(
-                      opacity: frame == null ? 0 : 1,
-                      duration: const Duration(milliseconds: 220),
-                      child: child,
-                    );
-                  },
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded) return child;
+                        return AnimatedOpacity(
+                          opacity: frame == null ? 0 : 1,
+                          duration: const Duration(milliseconds: 220),
+                          child: child,
+                        );
+                      },
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 );
                 if (!palette.isDark) return image;
                 return ColorFiltered(
                   colorFilter: const ColorFilter.matrix(<double>[
-                    -0.75, 0, 0, 0, 225,
-                    0, -0.72, 0, 0, 232,
-                    0, 0, -0.75, 0, 225,
-                    0, 0, 0, 1, 0,
+                    -0.75,
+                    0,
+                    0,
+                    0,
+                    225,
+                    0,
+                    -0.72,
+                    0,
+                    0,
+                    232,
+                    0,
+                    0,
+                    -0.75,
+                    0,
+                    225,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
                   ]),
                   child: image,
                 );
@@ -874,14 +894,14 @@ class _CampusMapScreenState extends State<CampusMapScreen>
     AppPalette palette,
   ) {
     final place = point.place;
-    final isSelected = selected?.placeId == point.placeId;
+    final isSelected = selected == point;
     final showLabel = isSelected || _zoom >= 17.4;
     return Positioned(
       left: position.dx - 24,
       top: position.dy - 44,
       child: Semantics(
         button: true,
-        label: 'Show ${place.title} on campus map',
+        label: 'Show ${point.title} on campus map',
         child: GestureDetector(
           onTap: () => _selectPoint(point),
           child: SizedBox(
@@ -914,7 +934,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: isSelected ? palette.accent : palette.plum,
+                          color: isSelected ? palette.accent : palette.hero,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: Colors.white,
@@ -938,7 +958,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         width: 3,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: isSelected ? palette.accent : palette.plum,
+                          color: isSelected ? palette.accent : palette.hero,
                           borderRadius: const BorderRadius.vertical(
                             bottom: Radius.circular(4),
                           ),
@@ -958,7 +978,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? palette.ink
+                            ? palette.hero
                             : palette.card.withValues(alpha: 0.94),
                         borderRadius: BorderRadius.circular(99),
                         border: Border.all(
@@ -974,7 +994,7 @@ class _CampusMapScreenState extends State<CampusMapScreen>
                         ],
                       ),
                       child: Text(
-                        place.title,
+                        point.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1055,10 +1075,10 @@ class _MapStatusPill extends StatelessWidget {
         ? 'Finding you…'
         : hasLocation
         ? 'Device location on'
-        : 'Campus guide · approximate pins';
+        : 'Confirmed places only';
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .96),
+        color: AppPalette.of(context).card.withValues(alpha: .96),
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
@@ -1074,7 +1094,7 @@ class _MapStatusPill extends StatelessWidget {
         children: [
           Icon(
             hasLocation ? Icons.my_location_rounded : Icons.explore_rounded,
-            color: hasLocation ? _locationBlue : _plum,
+            color: hasLocation ? _locationBlue : AppPalette.of(context).ink,
             size: 15,
           ),
           const SizedBox(width: 6),
@@ -1083,16 +1103,19 @@ class _MapStatusPill extends StatelessWidget {
             children: [
               Text(
                 message,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 10,
+                style: TextStyle(
+                  color: AppPalette.of(context).ink,
+                  fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               if (currentCoordinate != null)
                 Text(
                   '${currentCoordinate.latitude.toStringAsFixed(5)}, ${currentCoordinate.longitude.toStringAsFixed(5)}',
-                  style: const TextStyle(color: _muted, fontSize: 8),
+                  style: TextStyle(
+                    color: AppPalette.of(context).muted,
+                    fontSize: 11,
+                  ),
                 ),
             ],
           ),
@@ -1118,13 +1141,19 @@ class _MapActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: emphasized ? _plum : Colors.white.withValues(alpha: .96),
+      color: emphasized
+          ? AppPalette.of(context).hero
+          : AppPalette.of(context).card.withValues(alpha: .96),
       elevation: 2,
       borderRadius: BorderRadius.circular(14),
       child: IconButton(
         tooltip: tooltip,
         onPressed: onPressed,
-        icon: Icon(icon, color: emphasized ? Colors.white : _ink, size: 20),
+        icon: Icon(
+          icon,
+          color: emphasized ? Colors.white : AppPalette.of(context).ink,
+          size: 20,
+        ),
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints.tightFor(width: 42, height: 42),
       ),
@@ -1147,7 +1176,7 @@ class _LocationErrorBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 5, 10),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.location_disabled_rounded,
               color: Colors.white,
               size: 17,
@@ -1156,10 +1185,10 @@ class _LocationErrorBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(color: Colors.white, fontSize: 10),
+                style: TextStyle(color: Colors.white, fontSize: 12),
               ),
             ),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            TextButton(onPressed: onRetry, child: Text('Retry')),
           ],
         ),
       ),
@@ -1184,7 +1213,7 @@ class _MapQuickChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: selected ? palette.ink : palette.card.withValues(alpha: 0.94),
+    color: selected ? palette.hero : palette.card.withValues(alpha: 0.94),
     borderRadius: BorderRadius.circular(99),
     elevation: selected ? 3 : 1,
     child: InkWell(
@@ -1194,9 +1223,7 @@ class _MapQuickChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(
-            color: selected ? palette.accent : palette.line,
-          ),
+          border: Border.all(color: selected ? palette.accent : palette.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1211,7 +1238,7 @@ class _MapQuickChip extends StatelessWidget {
               label,
               style: TextStyle(
                 color: selected ? Colors.white : palette.ink,
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
@@ -1229,11 +1256,13 @@ class _MapBaseGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final bg = Paint()
-      ..color = isDark ? const Color(0xFF13221E) : const Color(0xFFE3ECE2);
+      ..color = isDark ? const Color(0xFF16211F) : const Color(0xFFF1EBE7);
     canvas.drawRect(Offset.zero & size, bg);
 
     final grid = Paint()
-      ..color = (isDark ? Colors.white : _ink).withValues(alpha: 0.05)
+      ..color = (isDark ? Colors.white : const Color(0xFF1B2B2A)).withValues(
+        alpha: 0.05,
+      )
       ..strokeWidth = 1;
     const step = 36.0;
     for (double x = 0; x < size.width; x += step) {
@@ -1287,17 +1316,17 @@ class _BrowseMapCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Explore ${campusMapPoints.length} tagged places',
+                      'Find a place',
                       style: TextStyle(
                         color: palette.ink,
-                        fontSize: 13.5,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Tap a pin, chip, or search for a destination',
-                      style: TextStyle(color: palette.muted, fontSize: 10.5),
+                      'Tap a pin, or search all ${campusMapPoints.length}',
+                      style: TextStyle(color: palette.muted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -1367,19 +1396,19 @@ class _SelectedPlaceCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        place.title,
+                        point.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: palette.ink,
-                          fontSize: 14.5,
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         '${isFromDevice ? 'From your location' : 'From campus centre'} · ${formatDistance(distance)} · ${formatWalkingTime(distance)}',
-                        style: TextStyle(color: palette.muted, fontSize: 10),
+                        style: TextStyle(color: palette.muted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -1388,7 +1417,11 @@ class _SelectedPlaceCard extends StatelessWidget {
                   tooltip: 'Close',
                   onPressed: onClose,
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.close_rounded, color: palette.muted, size: 20),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    color: palette.muted,
+                    size: 20,
+                  ),
                 ),
               ],
             ),
@@ -1398,8 +1431,8 @@ class _SelectedPlaceCard extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: onDetails,
-                    icon: const Icon(Icons.menu_book_rounded, size: 16),
-                    label: const Text('Details'),
+                    icon: Icon(Icons.menu_book_rounded, size: 16),
+                    label: Text('Details'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: palette.ink,
                       side: BorderSide(color: palette.line),
@@ -1416,9 +1449,7 @@ class _SelectedPlaceCard extends StatelessWidget {
                       showRoute ? Icons.close_rounded : Icons.route_rounded,
                       size: 17,
                     ),
-                    label: Text(
-                      showRoute ? 'Hide route preview' : 'Preview route here',
-                    ),
+                    label: Text(showRoute ? 'Hide route' : 'Show route'),
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.accent,
                       foregroundColor: palette.onAccent,
@@ -1430,8 +1461,8 @@ class _SelectedPlaceCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Approximate route preview · stays in BBDU One · campus pin is approximate.',
-              style: TextStyle(color: palette.muted, fontSize: 8.5),
+              'The line shows the direction, not the exact walking path.',
+              style: TextStyle(color: palette.muted, fontSize: 11),
             ),
           ],
         ),
@@ -1446,15 +1477,15 @@ class _OsmAttribution extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: .95),
+      color: AppPalette.of(context).card.withValues(alpha: .95),
       borderRadius: BorderRadius.circular(8),
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
         child: Text(
           '© OpenStreetMap contributors',
           style: TextStyle(
-            color: _ink,
-            fontSize: 8,
+            color: AppPalette.of(context).ink,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -1496,7 +1527,7 @@ class _RoutePainter extends CustomPainter {
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round;
     final route = Paint()
-      ..color = const Color(0xFF2F966B)
+      ..color = const Color(0xFF0F6A5F)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;

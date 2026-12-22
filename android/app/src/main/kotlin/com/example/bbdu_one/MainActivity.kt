@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
     private val savedKey = "saved_item_ids"
     private val studyTasksKey = "study_tasks_json"
     private val attendanceKey = "attendance_json"
+    private val appPreferencesKey = "app_preferences_json"
     private val locationPermissionRequestCode = 7324
     private val locationManager by lazy {
         getSystemService(LOCATION_SERVICE) as LocationManager
@@ -96,6 +97,20 @@ class MainActivity : FlutterActivity() {
                         getSharedPreferences(preferenceName, MODE_PRIVATE)
                             .edit()
                             .putString(attendanceKey, attendance)
+                            .apply()
+                        result.success(null)
+                    }
+                    "loadPreferences" -> {
+                        result.success(
+                            getSharedPreferences(preferenceName, MODE_PRIVATE)
+                                .getString(appPreferencesKey, null),
+                        )
+                    }
+                    "savePreferences" -> {
+                        val preferences = call.argument<String>("preferences") ?: "{}"
+                        getSharedPreferences(preferenceName, MODE_PRIVATE)
+                            .edit()
+                            .putString(appPreferencesKey, preferences)
                             .apply()
                         result.success(null)
                     }
@@ -294,7 +309,7 @@ class MainActivity : FlutterActivity() {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
-                putExtra(Intent.EXTRA_SUBJECT, "Sample BBDU One receipt $receiptId")
+                putExtra(Intent.EXTRA_SUBJECT, "Sample BBDU Campus receipt $receiptId")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(Intent.createChooser(shareIntent, "Share sample receipt"))
@@ -315,14 +330,14 @@ class MainActivity : FlutterActivity() {
         amount: String,
         paidOn: String,
     ) {
-        val ink = android.graphics.Color.rgb(65, 24, 91)
-        val muted = android.graphics.Color.rgb(112, 101, 116)
+        val ink = android.graphics.Color.rgb(27, 43, 42)
+        val muted = android.graphics.Color.rgb(92, 106, 104)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         canvas.drawColor(android.graphics.Color.WHITE)
         paint.color = ink
         paint.textSize = 30f
         paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        canvas.drawText("BBDU One", 48f, 84f, paint)
+        canvas.drawText("BBDU Campus", 48f, 84f, paint)
         paint.color = muted
         paint.textSize = 13f
         paint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
@@ -354,7 +369,7 @@ class MainActivity : FlutterActivity() {
             y += 77f
         }
 
-        paint.color = android.graphics.Color.rgb(243, 234, 248)
+        paint.color = android.graphics.Color.rgb(255, 227, 216)
         canvas.drawRoundRect(48f, 615f, 547f, 708f, 18f, 18f, paint)
         paint.color = ink
         paint.textSize = 13f

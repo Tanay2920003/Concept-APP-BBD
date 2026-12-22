@@ -11,10 +11,13 @@ dependencies:
     sdk: flutter
   flutter_svg: ^2.5.1
 
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
 flutter:
   uses-material-design: true
   assets:
     - assets/images/campus_hero.png
-    - assets/images/bbdu_one_concept.png
     - assets/images/student-demo-avatar.png
     - assets/icons/

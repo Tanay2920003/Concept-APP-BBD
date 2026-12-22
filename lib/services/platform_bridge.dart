@@ -61,14 +61,35 @@ class PlatformBridge {
 
   static Future<void> saveAttendance(String encodedAttendance) async {
     try {
-      await _channel.invokeMethod<void>(
-        'saveAttendance',
-        <String, Object>{'attendance': encodedAttendance},
-      );
+      await _channel.invokeMethod<void>('saveAttendance', <String, Object>{
+        'attendance': encodedAttendance,
+      });
     } on MissingPluginException {
       // Other Flutter targets keep tracker changes for the current session.
     } on PlatformException {
       // Keep the tracker usable if device storage is unavailable.
+    }
+  }
+
+  static Future<String?> loadPreferences() async {
+    try {
+      return await _channel.invokeMethod<String>('loadPreferences');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  static Future<void> savePreferences(String encoded) async {
+    try {
+      await _channel.invokeMethod<void>('savePreferences', <String, Object>{
+        'preferences': encoded,
+      });
+    } on MissingPluginException {
+      // Other Flutter targets keep preferences for the current session.
+    } on PlatformException {
+      // Preferences still apply until the app closes.
     }
   }
 
